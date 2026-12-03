@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore the Grand Library, a collection of magical books.">
+    <title>The Grand Library</title>
+    <link rel="stylesheet" href="styles/styles.css">
+</head>
+<body>
+    <div id="pixi-background" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <div class="site-header__inner page-width">
+            <a class="site-brand" href="#home">The Grand Library</a>
+            <nav aria-label="Main navigation">
+                <ul class="site-nav__list">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#store">Store</a></li>
+                    <li><a href="#apprenticeship">Apprenticeship</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero page-width" id="home" aria-labelledby="hero-title">
+            <div class="hero__copy">
+                <h1 id="hero-title">Welcome to the Grand Library</h1>
+                <p>Discover a collection of rare tomes from the wizard's shelves.</p>
+            </div>
+        </section>
+
+        <section class="application-banner page-width" id="apprenticeship" aria-labelledby="application-title">
+            <div>
+                <h2 id="application-title">Apprenticeship Applications</h2>
+                <p>Learn about opportunities to study at the Grand Library.</p>
+            </div>
+        </section>
+
+        <section class="library page-width" id="store" aria-labelledby="store-title">
+            <header class="library__intro">
+                <h2 id="store-title">The Grand Library</h2>
+                <p>Great tomes of mine authorship available to purchase.</p>
+            </header>
+
+            <div class="store-layout">
+                <aside class="category-sidebar" aria-labelledby="categories-title">
+                    <h3 id="categories-title">Categories</h3>
+                    <ul class="category-list">
+                        <li>All books</li>
+                        <li>Spellcraft</li>
+                        <li>Potions</li>
+                        <li>History</li>
+                    </ul>
+                </aside>
+
+                <div class="product-grid">
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer__inner page-width">
+            <div>
+                <h2>The Grand Library</h2>
+                <p>A home for magical knowledge.</p>
+            </div>
+            <nav aria-label="Footer navigation">
+                <ul class="footer-nav__list">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#store">Store</a></li>
+                    <li><a href="#apprenticeship">Apprenticeship</a></li>
+                </ul>
+            </nav>
+        </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

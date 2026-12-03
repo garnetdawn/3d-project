@@ -1,0 +1,50 @@
+[
+    {
+        "id": "book-1",
+        "title": "Book One",
+        "modelSrc": "/3d/book_1.glb",
+        "price": null,
+        "description": "A volume from the wizard's collection.",
+        "category": "Spellcraft"
+    },
+    {
+        "id": "book-2",
+        "title": "Book Two",
+        "modelSrc": "/3d/book_2.glb",
+        "price": null,
+        "description": "A volume from the wizard's collection.",
+        "category": "Potions"
+    },
+    {
+        "id": "book-3",
+        "title": "Book Three",
+        "modelSrc": "/3d/book_3.glb",
+        "price": null,
+        "description": "A volume from the wizard's collection.",
+        "category": "History"
+    },
+    {
+        "id": "book-4",
+        "title": "Book Four",
+        "modelSrc": "/3d/book_4.glb",
+        "price": null,
+        "description": "A volume from the wizard's collection.",
+        "category": "Spellcraft"
+    },
+    {
+        "id": "book-5",
+        "title": "Book Five",
+        "modelSrc": "/3d/book_5.glb",
+        "price": null,
+        "description": "A volume from the wizard's collection.",
+        "category": "Potions"
+    },
+    {
+        "id": "book-6",
+        "title": "Book Six",
+        "modelSrc": "/3d/book_6.glb",
+        "price": null,
+        "description": "A volume from the wizard's collection.",
+        "category": "History"
+    }
+]
