@@ -1,50 +1,56 @@
 [
     {
         "id": "book-1",
-        "title": "Book One",
+        "title": "⟦TEXT: book-1-title⟧",
         "modelSrc": "/3d/book_1.glb",
-        "price": null,
-        "description": "A volume from the wizard's collection.",
-        "category": "Spellcraft"
+        "price": "⟦TEXT: book-1-price⟧",
+        "description": "⟦TEXT: book-1-blurb⟧",
+        "details": "⟦TEXT: book-1-details⟧",
+        "category": "⟦TEXT: category-spellcraft⟧"
     },
     {
         "id": "book-2",
-        "title": "Book Two",
+        "title": "⟦TEXT: book-2-title⟧",
         "modelSrc": "/3d/book_2.glb",
-        "price": null,
-        "description": "A volume from the wizard's collection.",
-        "category": "Potions"
+        "price": "⟦TEXT: book-2-price⟧",
+        "description": "⟦TEXT: book-2-blurb⟧",
+        "details": "⟦TEXT: book-2-details⟧",
+        "category": "⟦TEXT: category-potions⟧"
     },
     {
         "id": "book-3",
-        "title": "Book Three",
+        "title": "⟦TEXT: book-3-title⟧",
         "modelSrc": "/3d/book_3.glb",
-        "price": null,
-        "description": "A volume from the wizard's collection.",
-        "category": "History"
+        "price": "⟦TEXT: book-3-price⟧",
+        "description": "⟦TEXT: book-3-blurb⟧",
+        "details": "⟦TEXT: book-3-details⟧",
+        "category": "⟦TEXT: category-history⟧"
     },
     {
         "id": "book-4",
-        "title": "Book Four",
+        "title": "⟦TEXT: book-4-title⟧",
         "modelSrc": "/3d/book_4.glb",
-        "price": null,
-        "description": "A volume from the wizard's collection.",
-        "category": "Spellcraft"
+        "price": "⟦TEXT: book-4-price⟧",
+        "description": "⟦TEXT: book-4-blurb⟧",
+        "details": "⟦TEXT: book-4-details⟧",
+        "category": "⟦TEXT: category-spellcraft⟧"
     },
     {
         "id": "book-5",
-        "title": "Book Five",
+        "title": "⟦TEXT: book-5-title⟧",
         "modelSrc": "/3d/book_5.glb",
-        "price": null,
-        "description": "A volume from the wizard's collection.",
-        "category": "Potions"
+        "price": "⟦TEXT: book-5-price⟧",
+        "description": "⟦TEXT: book-5-blurb⟧",
+        "details": "⟦TEXT: book-5-details⟧",
+        "category": "⟦TEXT: category-potions⟧"
     },
     {
         "id": "book-6",
-        "title": "Book Six",
+        "title": "⟦TEXT: book-6-title⟧",
         "modelSrc": "/3d/book_6.glb",
-        "price": null,
-        "description": "A volume from the wizard's collection.",
-        "category": "History"
+        "price": "⟦TEXT: book-6-price⟧",
+        "description": "⟦TEXT: book-6-blurb⟧",
+        "details": "⟦TEXT: book-6-details⟧",
+        "category": "⟦TEXT: category-history⟧"
     }
 ]

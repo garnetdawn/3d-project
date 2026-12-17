@@ -1,24 +1,75 @@
-import { Application, Assets, Container, FillGradient, Graphics } from 'pixi.js';
-import { PixelateFilter } from 'pixi-filters';
+import {
+    Application,
+    Assets,
+    Container,
+    FillGradient,
+    Graphics,
+    Sprite,
+} from 'pixi.js';
+import { AdvancedBloomFilter, PixelateFilter } from 'pixi-filters';
 import { Container3D, DirectionalLight, Model3D, View3D } from '@pixi/3d';
+import { currentSectionId, on, scrollProgress, setScrollState } from './bridge.js';
+import magicBottomVideoUrl from '../.assets/magic-bottom.webm';
+import magicSidesVideoUrl from '../.assets/magic-sides.webm';
 import books from './books.json';
+import borrowMessages from './content/borrowMessages.js';
+import {
+    APP_MAX_RESOLUTION,
+    BOOK_CAMERA_MARGIN,
+    BOOK_CLICK_DRAG_THRESHOLD,
+    BOOK_DEFAULT_PITCH,
+    BOOK_DEFAULT_YAW,
+    BOOK_DRAG_SENSITIVITY,
+    BOOK_IDLE_YAW_SPEED,
+    BOOK_PHASE_JITTER_FRACTION,
+    BOOK_ROTATION_EASE_MS,
+    BOOK_TARGET_HEIGHT,
+    BOOK_VIEW_INITIAL_SIZE,
+    BORROW_STEP_MS,
+    BORROW_TOTAL_MS,
+    COLORS,
+    EMAIL_PATTERN,
+    MAGIC_BOTTOM_FADE_DURATION_MS,
+    MAGIC_OVERLAY_ALPHA,
+    PAGE_GRADIENT_STOPS,
+    PIXELATION_SIZE,
+    SCROLL_LERP_FACTOR,
+    SECTION_IDS,
+    SECTION_PROGRESS_RANGES,
+    SECTION_RANGE_VIEWPORT_FRACTION,
+    TOWER_BASE_X_FACTOR,
+    TOWER_MAX_HORIZONTAL_OFFSET,
+    TOWER_MAX_VERTICAL_OFFSET,
+    TOWER_MAX_YAW,
+    TOWER_CAMERA_FIT_MARGIN,
+    TOWER_TOP_CAMERA_DISTANCE_FACTOR,
+    TOWER_TOP_TARGET_FACTOR,
+    TOWER_TARGET_HEIGHT,
+    TOWER_TILT_EASE_MS,
+} from './constants.js';
 
-const canvasHost = document.querySelector('#pixi-background');
+// [[TEXT: book-<id>-title | books.json | supply title for each book]]
+// [[TEXT: book-<id>-blurb | books.json | supply card and popup blurb for each book]]
+// [[TEXT: book-<id>-details | books.json | supply popup details for each book]]
+// [[TEXT: book-<id>-price | books.json | supply price for each book]]
+// [[TEXT: category-<name> | books.json | supply final category labels]]
 
-if (!(canvasHost instanceof HTMLElement)) {
-    throw new Error('Pixi canvas host "#pixi-background" was not found.');
+
+
+
+
+
+function requireElement(selector, Constructor) {
+    const element = document.querySelector(selector);
+    if (!(element instanceof Constructor)) {
+        throw new Error(`Required page element "${selector}" was not found.`);
+    }
+    return element;
 }
 
 function renderCatalog(bookData) {
-    const productGrid = document.querySelector('.product-grid');
-    const categoryList = document.querySelector('.category-list');
-
-    if (!(productGrid instanceof HTMLElement)) {
-        throw new Error('Product grid ".product-grid" was not found.');
-    }
-    if (!(categoryList instanceof HTMLElement)) {
-        throw new Error('Category list ".category-list" was not found.');
-    }
+    const productGrid = requireElement('.product-grid', HTMLElement);
+    const categoryList = requireElement('.category-list', HTMLUListElement);
 
     const items = bookData.map((book) => {
         const card = document.createElement('article');
@@ -30,10 +81,11 @@ function renderCatalog(bookData) {
         viewer.className = 'product-card__viewer';
         viewer.dataset.modelView = '';
         viewer.setAttribute('role', 'img');
-        viewer.setAttribute('aria-label', `3D view of ${book.title}. Drag to rotate.`);
+        // [[TEXT: book-view-accessible-label | generated book viewer | supply accessible description]]
+        viewer.setAttribute('aria-label', '⟦TEXT: book-view-accessible-label⟧');
 
         const details = document.createElement('div');
-        details.className = 'product-card__details';
+        details.className = 'product-card__details paper-panel';
 
         const description = document.createElement('div');
         const title = document.createElement('h3');
@@ -44,11 +96,30 @@ function renderCatalog(bookData) {
 
         const price = document.createElement('p');
         price.className = 'product-card__price';
-        price.textContent = book.price === null ? 'Price: TBD' : `Price: ${book.price}`;
-        details.append(description, price);
+        // [[TEXT: book-price-label | generated book card and popup | supply price label]]
+        price.textContent = `⟦TEXT: book-price-label⟧ ${book.price}`;
+
+        const openButton = document.createElement('button');
+        openButton.className = 'product-card__open';
+        openButton.type = 'button';
+        // [[TEXT: book-open-button | generated product card | supply open button label]]
+        openButton.textContent = '⟦TEXT: book-open-button⟧';
+        openButton.setAttribute('aria-label', `⟦TEXT: book-open-button⟧: ${book.title}`);
+
+        details.append(description, price, openButton);
         card.append(viewer, details);
 
-        return { book, card, viewer, view: null };
+        return {
+            book,
+            card,
+            viewer,
+            openButton,
+            view: null,
+            fitCamera: null,
+            updateRotation: null,
+            source: null,
+            initialYawOffset: 0,
+        };
     });
 
     productGrid.replaceChildren(...items.map((item) => item.card));
@@ -74,21 +145,24 @@ function renderCatalog(bookData) {
     return { items, filterButtons };
 }
 
-function createBookView(item, source, visualLayer, initialYawOffset) {
+function createBookView(item, source, visualLayer, initialYawOffset, initiallyVisible = true) {
     const view = new View3D({
-        width: 256,
-        height: 256,
+        width: BOOK_VIEW_INITIAL_SIZE,
+        height: BOOK_VIEW_INITIAL_SIZE,
         environment: {
-            skyColor: 0x524A72,
-            groundColor: 0x30283F,
+            skyColor: COLORS.deepIndigo,
+            groundColor: COLORS.indigoPurple,
             intensity: 0.45,
         },
     });
-    const keyLight = new DirectionalLight({ color: 0xF2ECFF, intensity: 2.2 });
+    const keyLight = new DirectionalLight({ color: COLORS.white, intensity: 2.2 });
     keyLight.position.set(-6, 12, 8);
     keyLight.lookAt({ x: 0, y: 1, z: 0 });
 
-    const purpleFillLight = new DirectionalLight({ color: 0x9B6BFF, intensity: 0.65 });
+    const purpleFillLight = new DirectionalLight({
+        color: COLORS.neonPurple,
+        intensity: 0.65,
+    });
     purpleFillLight.position.set(6, 5, -6);
     purpleFillLight.lookAt({ x: 0, y: 0.9, z: 0 });
     view.root.addChild(keyLight, purpleFillLight);
@@ -105,8 +179,7 @@ function createBookView(item, source, visualLayer, initialYawOffset) {
         throw new Error(`Book model "${item.book.modelSrc}" has invalid bounds.`);
     }
 
-    const targetHeight = 1.8;
-    const modelScale = targetHeight / bounds.height;
+    const modelScale = BOOK_TARGET_HEIGHT / bounds.height;
     const center = bounds.getCenter();
     model.scale.set(modelScale);
     model.position.set(
@@ -122,7 +195,8 @@ function createBookView(item, source, visualLayer, initialYawOffset) {
         const aspectRatio = view.width / view.height;
         const halfHorizontalFov = Math.atan(Math.tan(halfVerticalFov) * aspectRatio);
         const limitingHalfFov = Math.min(halfVerticalFov, halfHorizontalFov);
-        const cameraDistance = (modelRadius / Math.sin(limitingHalfFov)) * 1.09;
+        const cameraDistance =
+            (modelRadius / Math.sin(limitingHalfFov)) * BOOK_CAMERA_MARGIN;
 
         view.camera.position.set(0, 0, cameraDistance);
         view.camera.lookAt({ x: 0, y: 0, z: 0 });
@@ -131,30 +205,45 @@ function createBookView(item, source, visualLayer, initialYawOffset) {
 
     let activePointerId = null;
     let previousPointerX = 0;
-    const defaultBookPitch = 1;
-    const defaultBookYaw = 0.2;
-    const idleYawSpeed = 0.2;
-    const rotationEaseMilliseconds = 600;
-    const rotationX = defaultBookPitch;
-    let rotationY = defaultBookYaw + initialYawOffset;
+    let pointerStartX = 0;
+    let pointerStartY = 0;
+    let wasDragged = false;
+    let rotationY = BOOK_DEFAULT_YAW + initialYawOffset;
     let currentIdleYawSpeed = 0;
-    pitchPivot.rotation.set(rotationX, 0, 0);
+    view.visible = initiallyVisible;
+    pitchPivot.rotation.set(BOOK_DEFAULT_PITCH, 0, 0);
     yawPivot.rotation.set(0, rotationY, 0);
 
     item.viewer.addEventListener('pointerdown', (event) => {
         if (event.button !== 0) return;
 
         activePointerId = event.pointerId;
+        pointerStartX = event.clientX;
+        pointerStartY = event.clientY;
         previousPointerX = event.clientX;
+        wasDragged = false;
         item.viewer.setPointerCapture(event.pointerId);
     });
 
     item.viewer.addEventListener('pointermove', (event) => {
         if (event.pointerId !== activePointerId) return;
 
-        rotationY += (event.clientX - previousPointerX) * 0.01;
+        if (
+            Math.hypot(event.clientX - pointerStartX, event.clientY - pointerStartY) >
+            BOOK_CLICK_DRAG_THRESHOLD
+        ) {
+            wasDragged = true;
+        }
+        rotationY += (event.clientX - previousPointerX) * BOOK_DRAG_SENSITIVITY;
         previousPointerX = event.clientX;
         yawPivot.rotation.set(0, rotationY, 0);
+    });
+    item.viewer.addEventListener('click', () => {
+        if (wasDragged) {
+            wasDragged = false;
+            return;
+        }
+        item.onOpen?.();
     });
 
     const stopDragging = (event) => {
@@ -166,8 +255,8 @@ function createBookView(item, source, visualLayer, initialYawOffset) {
     item.viewer.addEventListener('lostpointercapture', stopDragging);
 
     item.updateRotation = (ticker) => {
-        const targetSpeed = activePointerId === null ? idleYawSpeed : 0;
-        const easing = 1 - Math.exp(-ticker.deltaMS / rotationEaseMilliseconds);
+        const targetSpeed = activePointerId === null ? BOOK_IDLE_YAW_SPEED : 0;
+        const easing = 1 - Math.exp(-ticker.deltaMS / BOOK_ROTATION_EASE_MS);
         currentIdleYawSpeed += (targetSpeed - currentIdleYawSpeed) * easing;
 
         if (activePointerId !== null) return;
@@ -178,69 +267,200 @@ function createBookView(item, source, visualLayer, initialYawOffset) {
 
     item.view = view;
     item.fitCamera = fitCamera;
+    item.source = source;
+    item.initialYawOffset = initialYawOffset;
     visualLayer.addChild(view);
 }
 
 async function startPixi() {
     const catalog = renderCatalog(books);
+    const pageSections = Array.from(
+        document.querySelectorAll('main > section[data-scroll-section]'),
+    );
+    const configuredSectionRanges = Object.entries(SECTION_PROGRESS_RANGES);
+    if (pageSections.length !== configuredSectionRanges.length) {
+        throw new Error('The configured scroll ranges must match the page sections.');
+    }
+    for (let index = 0; index < pageSections.length; index += 1) {
+        if (pageSections[index].id !== configuredSectionRanges[index][0]) {
+            throw new Error('Page sections must match the configured scroll range order.');
+        }
+    }
+
+    let smoothedScrollProgress = 0;
+    const scrollDebug = document.querySelector('#scroll-debug');
+    const updateScrollDebug = () => {
+        if (!(scrollDebug instanceof HTMLElement)) return;
+
+        scrollDebug.textContent = [
+            `Raw: ${scrollProgress.toFixed(3)}`,
+            `Smoothed: ${smoothedScrollProgress.toFixed(3)}`,
+            `Section: ${currentSectionId}`,
+        ].join('\n');
+    };
+    on('scroll:change', updateScrollDebug);
+
+    const navLinks = Array.from(document.querySelectorAll('.site-nav__list a[href^="#"]'));
+    const updateCurrentNavLink = (sectionId) => {
+        for (const link of navLinks) {
+            const isCurrent = link.hash === `#${sectionId}`;
+            if (isCurrent) {
+                link.setAttribute('aria-current', 'location');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        }
+    };
+    on('section:change', updateCurrentNavLink);
+    updateCurrentNavLink(currentSectionId);
+
+    const getSectionProgressRanges = (maximumScroll) => {
+        const boundaryProgress = new Map();
+        for (const section of pageSections) {
+            const sectionDocumentTop = section.getBoundingClientRect().top + window.scrollY;
+            const boundaryScrollY =
+                sectionDocumentTop - window.innerHeight * SECTION_RANGE_VIEWPORT_FRACTION;
+            boundaryProgress.set(
+                section.id,
+                Math.min(Math.max(boundaryScrollY / maximumScroll, 0), 1),
+            );
+        }
+
+        return configuredSectionRanges.map(([sectionId, range]) => {
+            const start =
+                range.start === undefined ? boundaryProgress.get(range.startAt) : range.start;
+            const end =
+                range.end === undefined ? boundaryProgress.get(range.endAt) : range.end;
+            if (!Number.isFinite(start) || !Number.isFinite(end)) {
+                throw new Error(`The progress range for "${sectionId}" is incomplete.`);
+            }
+            return { sectionId, start, end };
+        });
+    };
+
+    const updateNativeScrollState = () => {
+        const maximumScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const progress =
+            maximumScroll > 0 ? Math.min(Math.max(window.scrollY / maximumScroll, 0), 1) : 0;
+        if (maximumScroll <= 0) {
+            setScrollState(progress, pageSections[0].id);
+            return;
+        }
+
+        const ranges = getSectionProgressRanges(maximumScroll);
+        let currentSectionId;
+        for (let index = 0; index < ranges.length; index += 1) {
+            const range = ranges[index];
+            const isLastRange = index === ranges.length - 1;
+            if (
+                progress >= range.start &&
+                (progress < range.end || (isLastRange && progress <= range.end))
+            ) {
+                currentSectionId = range.sectionId;
+                break;
+            }
+        }
+        if (!currentSectionId) {
+            throw new Error(`Scroll progress ${progress} is outside the configured section ranges.`);
+        }
+
+        setScrollState(progress, currentSectionId);
+    };
+
+    window.addEventListener('scroll', updateNativeScrollState, { passive: true });
+    window.addEventListener('resize', updateNativeScrollState);
+    updateNativeScrollState();
+
     const app = new Application();
 
     await app.init({
         resizeTo: window,
-        background: '#080808',
+        background: COLORS.nearBlack,
         autoDensity: true,
-        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        resolution: Math.min(window.devicePixelRatio || 1, APP_MAX_RESOLUTION),
     });
 
+    const canvasHost = requireElement('#pixi-background', HTMLElement);
     canvasHost.appendChild(app.canvas);
+
+    const bookPopupViewer = requireElement('#book-popup-viewer', HTMLElement);
+    const popupApp = new Application();
+    await popupApp.init({
+        width: BOOK_VIEW_INITIAL_SIZE,
+        height: BOOK_VIEW_INITIAL_SIZE,
+        backgroundAlpha: 0,
+        autoDensity: true,
+        resolution: Math.min(window.devicePixelRatio || 1, APP_MAX_RESOLUTION),
+        autoStart: false,
+    });
+    bookPopupViewer.appendChild(popupApp.canvas);
+
+    const popupVisualLayer = new Container();
+    const popupPixelation = new PixelateFilter(PIXELATION_SIZE);
+    popupPixelation.resolution = 'inherit';
+    popupVisualLayer.filters = [popupPixelation];
+    popupVisualLayer.filterArea = popupApp.screen;
+    popupApp.stage.addChild(popupVisualLayer);
+    popupApp.renderer.on('resize', () => {
+        popupVisualLayer.filterArea = popupApp.screen;
+    });
 
     const visualLayer = new Container();
     const background = new Graphics();
     visualLayer.addChild(background);
 
-    const view = new View3D({
+    const towerView = new View3D({
         autoResize: true,
         environment: {
-            skyColor: 0x001566,
-            groundColor: 0x303770,
+            skyColor: COLORS.deepIndigo,
+            groundColor: COLORS.indigoPurple,
             intensity: 1,
         },
     });
 
-    const pixelation = new PixelateFilter(4);
+    const pixelation = new PixelateFilter(PIXELATION_SIZE);
     pixelation.resolution = 'inherit';
-    visualLayer.filters = [pixelation];
+    const bloom = new AdvancedBloomFilter(1,1,2);
+    bloom.resolution = 'inherit';
+    visualLayer.filters = [bloom, pixelation];
     visualLayer.filterArea = app.screen;
-    visualLayer.addChild(view);
+    visualLayer.addChild(towerView);
     app.stage.addChild(visualLayer);
+
+    let magicSidesSprite = null;
+    let magicBottomSprite = null;
+    const layoutMagicOverlays = () => {
+        for (const sprite of [magicSidesSprite, magicBottomSprite]) {
+            if (!sprite) continue;
+            sprite.position.set(0, 0);
+            sprite.width = app.screen.width;
+            sprite.height = app.screen.height;
+        }
+    };
 
     const resizeVisualLayer = () => {
         const width = app.screen.width;
         const height = app.screen.height;
         const backgroundGradient = new FillGradient({
             start: { x: 0.5, y: 0 },
-            end: { x: 0.5, y: 1.4},
-            colorStops: [
-                { offset: 0, color: 0x020024 },
-                { offset: 0.25, color: 0x020024 },
-                { offset: 0.66, color: 0x2c0979 },
-                { offset: 1, color: 0xc800ff },
-            ],
+            end: { x: 0.5, y: 1.4 },
+            colorStops: PAGE_GRADIENT_STOPS,
         });
 
         background.clear().rect(0, 0, width, height).fill(backgroundGradient);
         visualLayer.filterArea = app.screen;
+        layoutMagicOverlays();
     };
 
     resizeVisualLayer();
     app.renderer.on('resize', resizeVisualLayer);
 
-    const sunlight = new DirectionalLight({ color: 0xE100FF, intensity: 2.5 });
+    const sunlight = new DirectionalLight({ color: COLORS.neonPurple, intensity: 2.5 });
     sunlight.position.set(-6, 12, 8);
     sunlight.lookAt({ x: 0, y: 5, z: 0 });
-    view.root.addChild(sunlight);
+    towerView.root.addChild(sunlight);
 
-    const towerSource = await Assets.load('/3d/wizards_tower.glb');
+    const towerSource = await Assets.load('/3d/wizards_tower-compressed.glb');
     if (!towerSource) {
         throw new Error('The wizard tower asset loaded without a model source.');
     }
@@ -248,12 +468,8 @@ async function startPixi() {
     const tower = new Model3D({ source: towerSource, castShadow: false });
     const towerPivot = new Container3D();
     towerPivot.addChild(tower);
-    view.root.addChild(towerPivot);
+    towerView.root.addChild(towerPivot);
 
-    const maxTowerYaw = 0.16;
-    const maxTowerHorizontalOffset = 0.3;
-    const maxTowerVerticalOffset = 0.2;
-    const tiltEaseMilliseconds = 220;
     let targetTowerYaw = 0;
     let targetTowerHorizontalOffset = 0;
     let targetTowerVerticalOffset = 0;
@@ -262,6 +478,12 @@ async function startPixi() {
     let towerVerticalOffset = 0;
     let towerBaseX = 0;
 
+    const resetTowerMotion = () => {
+        targetTowerYaw = 0;
+        targetTowerHorizontalOffset = 0;
+        targetTowerVerticalOffset = 0;
+    };
+
     window.addEventListener('pointermove', (event) => {
         if (event.target instanceof Element && event.target.closest('[data-model-view]')) {
             resetTowerMotion();
@@ -269,23 +491,49 @@ async function startPixi() {
         }
 
         if (event.pointerType === 'touch') {
-            targetTowerYaw = 0;
-            targetTowerHorizontalOffset = 0;
-            targetTowerVerticalOffset = 0;
+            resetTowerMotion();
             return;
         }
 
         const horizontalPosition = (event.clientX / window.innerWidth) * 2 - 1;
         const verticalPosition = (event.clientY / window.innerHeight) * 2 - 1;
-        targetTowerYaw = horizontalPosition * maxTowerYaw;
-        targetTowerHorizontalOffset = -horizontalPosition * maxTowerHorizontalOffset;
-        targetTowerVerticalOffset = verticalPosition * maxTowerVerticalOffset;
+        targetTowerYaw = horizontalPosition * TOWER_MAX_YAW;
+        targetTowerHorizontalOffset = -horizontalPosition * TOWER_MAX_HORIZONTAL_OFFSET;
+        targetTowerVerticalOffset = verticalPosition * TOWER_MAX_VERTICAL_OFFSET;
     });
 
-    const resetTowerMotion = () => {
-        targetTowerYaw = 0;
-        targetTowerHorizontalOffset = 0;
-        targetTowerVerticalOffset = 0;
+    const bounds = tower.getLocalBounds();
+    if (!Number.isFinite(bounds.height) || bounds.height <= 0) {
+        throw new Error('The wizard tower model has invalid bounds.');
+    }
+
+    const modelScale = TOWER_TARGET_HEIGHT / bounds.height;
+    const center = bounds.getCenter();
+    tower.scale.set(modelScale);
+    tower.position.set(
+        -center.x * modelScale,
+        -bounds.min.y * modelScale,
+        -center.z * modelScale,
+    );
+
+    const targetY = TOWER_TARGET_HEIGHT * 0.5;
+    const halfFov = (towerView.camera.fov * Math.PI) / 360;
+    const cameraDistance =
+        TOWER_TARGET_HEIGHT / (2 * Math.tan(halfFov) * TOWER_CAMERA_FIT_MARGIN);
+    const topCameraDistance = cameraDistance * TOWER_TOP_CAMERA_DISTANCE_FACTOR;
+    const topTargetY = TOWER_TARGET_HEIGHT * TOWER_TOP_TARGET_FACTOR;
+
+    const layoutTower = (scrollProgress) => {
+        const currentCameraDistance =
+            topCameraDistance + (cameraDistance - topCameraDistance) * scrollProgress;
+        const currentTargetY = topTargetY + (targetY - topTargetY) * scrollProgress;
+        const visibleHeight = 2 * currentCameraDistance * Math.tan(halfFov);
+        const visibleWidth = visibleHeight * (app.screen.width / app.screen.height);
+
+        towerBaseX = visibleWidth * TOWER_BASE_X_FACTOR;
+        towerPivot.position.set(towerBaseX + towerHorizontalOffset, towerVerticalOffset, 0);
+        towerView.camera.position.set(0, currentTargetY, currentCameraDistance);
+        towerView.camera.lookAt({ x: 0, y: currentTargetY, z: 0 });
     };
 
     const bookSources = await Promise.all(
@@ -293,42 +541,328 @@ async function startPixi() {
     );
     const phaseStep = (Math.PI * 2) / catalog.items.length;
     catalog.items.forEach((item, index) => {
-        const phaseJitter = (Math.random() - 0.5) * phaseStep * 0.5;
+        const phaseJitter =
+            (Math.random() - 0.5) * phaseStep * BOOK_PHASE_JITTER_FRACTION;
         const initialYawOffset = phaseStep * index + phaseJitter;
         createBookView(item, bookSources[index], visualLayer, initialYawOffset);
     });
 
-    window.addEventListener('pointerleave', resetTowerMotion);
-    window.addEventListener('blur', resetTowerMotion);
+    try {
+        const magicSidesTexture = await Assets.load({
+            src: magicSidesVideoUrl,
+            data: {
+                autoPlay: true,
+                loop: true,
+                muted: true,
+                preload: true,
+            },
+        });
+        if (!magicSidesTexture) {
+            throw new Error('The magic-sides video asset did not load.');
+        }
 
-    const layoutBookViews = () => {
-        const measuredItems = catalog.items.map((item) => ({
-            item,
-            rect: item.viewer.getBoundingClientRect(),
-        }));
+        magicSidesSprite = new Sprite(magicSidesTexture);
+        magicSidesSprite.blendMode = 'screen';
+        magicSidesSprite.alpha = MAGIC_OVERLAY_ALPHA;
+        visualLayer.addChild(magicSidesSprite);
+        layoutMagicOverlays();
+    } catch (error) {
+        console.error(
+            'The magic-sides video could not be loaded or decoded; continuing without this overlay.',
+            error,
+        );
+    }
 
-        for (const { item, rect } of measuredItems) {
-            const inViewport =
-                rect.bottom > 0 &&
-                rect.top < app.screen.height &&
-                rect.right > 0 &&
-                rect.left < app.screen.width;
-            const visible =
-                rect.width > 0 && rect.height > 0 && inViewport && !item.card.hidden;
-            item.view.visible = visible;
+    try {
+        const magicBottomTexture = await Assets.load({
+            src: magicBottomVideoUrl,
+            data: {
+                autoPlay: true,
+                loop: true,
+                muted: true,
+                preload: true,
+            },
+        });
+        if (!magicBottomTexture) {
+            throw new Error('The magic-bottom video asset did not load.');
+        }
 
-            if (!visible) continue;
+        magicBottomSprite = new Sprite(magicBottomTexture);
+        magicBottomSprite.blendMode = 'screen';
+        magicBottomSprite.alpha = 0;
+        visualLayer.addChildAt(
+            magicBottomSprite,
+            visualLayer.getChildIndex(towerView) + 1,
+        );
+        layoutMagicOverlays();
+    } catch (error) {
+        console.error(
+            'The magic-bottom video could not be loaded or decoded; continuing without this overlay.',
+            error,
+        );
+    }
 
-            item.view.position.set(rect.left, rect.top);
-            if (
-                Math.abs(item.view.width - rect.width) > 0.5 ||
-                Math.abs(item.view.height - rect.height) > 0.5
-            ) {
-                item.view.setSize(rect.width, rect.height);
-                item.fitCamera();
-            }
+    const bookDialog = requireElement('#book-dialog', HTMLDialogElement);
+    const bookPopupContent = requireElement('#book-popup-content', HTMLElement);
+    const bookPopupTitle = requireElement('#book-popup-title', HTMLElement);
+    const bookPopupCategory = requireElement('#book-popup-category', HTMLElement);
+    const bookPopupDescription = requireElement('#book-popup-description', HTMLElement);
+    const bookPopupDetails = requireElement('#book-popup-details', HTMLElement);
+    const bookPopupPrice = requireElement('#book-popup-price', HTMLElement);
+    const borrowLoading = requireElement('#borrow-loading', HTMLElement);
+    const borrowStatus = requireElement('#borrow-status', HTMLElement);
+    const borrowButton = requireElement('#borrow-button', HTMLButtonElement);
+    const crystalDialog = requireElement('#crystal-dialog', HTMLDialogElement);
+    const crystalDialogTitle = requireElement('#crystal-dialog-title', HTMLElement);
+    const crystalDialogMessage = requireElement('#crystal-dialog-message', HTMLElement);
+    const crystalDialogConfirm = requireElement('#crystal-dialog-confirm', HTMLButtonElement);
+    const applicationForm = requireElement('.application-form', HTMLFormElement);
+    const applicantName = requireElement('#applicant-name', HTMLInputElement);
+    const applicantEmail = requireElement('#applicant-email', HTMLInputElement);
+    const applicantAspirations = requireElement('#applicant-aspirations', HTMLTextAreaElement);
+    const applicantNameError = requireElement('#applicant-name-error', HTMLElement);
+    const applicantEmailRequiredError = requireElement('#applicant-email-required-error', HTMLElement);
+    const applicantEmailInvalidError = requireElement('#applicant-email-invalid-error', HTMLElement);
+    const applicantAspirationsError = requireElement('#applicant-aspirations-error', HTMLElement);
+    const popupViews = new Map();
+    let activePopupView = null;
+    let borrowTimeout = null;
+
+    const layoutViewToSlot = (viewer, view, fitCamera, shouldBeVisible) => {
+        const rect = viewer.getBoundingClientRect();
+        const inViewport =
+            rect.bottom > 0 &&
+            rect.top < app.screen.height &&
+            rect.right > 0 &&
+            rect.left < app.screen.width;
+        const visible = shouldBeVisible && rect.width > 0 && rect.height > 0 && inViewport;
+        view.visible = visible;
+
+        if (!visible) return;
+
+        view.position.set(rect.left, rect.top);
+        if (
+            Math.abs(view.width - rect.width) > 0.5 ||
+            Math.abs(view.height - rect.height) > 0.5
+        ) {
+            view.setSize(rect.width, rect.height);
+            fitCamera();
         }
     };
+
+    const getPopupView = (catalogItem) => {
+        let popupItem = popupViews.get(catalogItem.book.id);
+        if (popupItem) return popupItem;
+
+        popupItem = {
+            book: catalogItem.book,
+            viewer: bookPopupViewer,
+            view: null,
+            fitCamera: null,
+            updateRotation: null,
+            source: catalogItem.source,
+            initialYawOffset: catalogItem.initialYawOffset,
+            catalogItem,
+        };
+        createBookView(
+            popupItem,
+            catalogItem.source,
+            popupVisualLayer,
+            catalogItem.initialYawOffset,
+            false,
+        );
+        popupViews.set(catalogItem.book.id, popupItem);
+        return popupItem;
+    };
+
+    const layoutPopupView = (popupItem, shouldBeVisible) => {
+        const rect = bookPopupViewer.getBoundingClientRect();
+        const inViewport = rect.bottom > 0 && rect.top < window.innerHeight;
+        const visible =
+            shouldBeVisible && rect.width > 0 && rect.height > 0 && inViewport;
+        popupItem.view.visible = visible;
+
+        if (!visible) return;
+
+        if (
+            Math.abs(popupApp.screen.width - rect.width) > 0.5 ||
+            Math.abs(popupApp.screen.height - rect.height) > 0.5
+        ) {
+            popupApp.renderer.resize(rect.width, rect.height);
+        }
+
+        popupItem.view.position.set(0, 0);
+        if (
+            Math.abs(popupItem.view.width - rect.width) > 0.5 ||
+            Math.abs(popupItem.view.height - rect.height) > 0.5
+        ) {
+            popupItem.view.setSize(rect.width, rect.height);
+            popupItem.fitCamera();
+        }
+        popupApp.render();
+    };
+
+    const layoutBookViews = () => {
+        for (const item of catalog.items) {
+            layoutViewToSlot(item.viewer, item.view, item.fitCamera, !item.card.hidden);
+        }
+
+        for (const popupItem of popupViews.values()) {
+            const shouldBeVisible =
+                activePopupView === popupItem &&
+                bookDialog.open &&
+                borrowLoading.hidden;
+            layoutPopupView(popupItem, shouldBeVisible);
+        }
+    };
+
+    const showConfirmation = (variant) => {
+        const copy = {
+            application: {
+                // [[TEXT: application-confirmation-title | crystal ball popup | supply title]]
+                title: '⟦TEXT: application-confirmation-title⟧',
+                // [[TEXT: application-confirmation-message | crystal ball popup | supply application confirmation]]
+                message: '⟦TEXT: application-confirmation-message⟧',
+                // [[TEXT: application-confirmation-button | crystal ball popup | supply button label]]
+                buttonLabel: '⟦TEXT: application-confirmation-button⟧',
+            },
+            borrow: {
+                // [[TEXT: borrow-confirmation-title | crystal ball popup | supply title]]
+                title: '⟦TEXT: borrow-confirmation-title⟧',
+                // [[TEXT: borrow-confirmation-message | crystal ball popup | supply borrow confirmation]]
+                message: '⟦TEXT: borrow-confirmation-message⟧',
+                // [[TEXT: borrow-confirmation-button | crystal ball popup | supply button label]]
+                buttonLabel: '⟦TEXT: borrow-confirmation-button⟧',
+            },
+        }[variant];
+
+        crystalDialogTitle.textContent = copy.title;
+        crystalDialogMessage.textContent = copy.message;
+        crystalDialogConfirm.textContent = copy.buttonLabel;
+        crystalDialog.showModal();
+    };
+
+    const openBook = (item) => {
+        activePopupView = getPopupView(item);
+        bookPopupTitle.textContent = item.book.title;
+        bookPopupCategory.textContent = item.book.category;
+        bookPopupDescription.textContent = item.book.description;
+        bookPopupDetails.textContent = item.book.details;
+        bookPopupPrice.textContent = item.book.price;
+        bookPopupViewer.setAttribute('aria-label', '⟦TEXT: book-view-accessible-label⟧');
+        bookPopupContent.hidden = false;
+        borrowLoading.hidden = true;
+        bookDialog.showModal();
+        layoutBookViews();
+    };
+
+    const startBorrowSequence = () => {
+        if (borrowMessages.length === 0) {
+            throw new Error('The borrow sequence requires at least one status message.');
+        }
+
+        bookPopupContent.hidden = true;
+        borrowLoading.hidden = false;
+        if (activePopupView) activePopupView.view.visible = false;
+
+        // [[TEXT: crystal-ball-loading-title | book borrow loading state | supply title]]
+        const sequenceStartedAt = performance.now();
+        let messageIndex = 0;
+        const showNextMessage = () => {
+            borrowStatus.textContent = borrowMessages[messageIndex];
+            messageIndex += 1;
+
+            if (messageIndex < borrowMessages.length) {
+                borrowTimeout = window.setTimeout(showNextMessage, BORROW_STEP_MS);
+                return;
+            }
+
+            const remainingDuration = Math.max(
+                0,
+                BORROW_TOTAL_MS - (performance.now() - sequenceStartedAt),
+            );
+            borrowTimeout = window.setTimeout(() => {
+                borrowTimeout = null;
+                bookDialog.close();
+                showConfirmation('borrow');
+            }, remainingDuration);
+        };
+
+        showNextMessage();
+    };
+
+    const closeOnBackdrop = (dialog) => {
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+        const closeButton = dialog.querySelector('[data-close-dialog]');
+        if (!(closeButton instanceof HTMLButtonElement)) {
+            throw new Error(`Dialog "${dialog.id}" is missing its close button.`);
+        }
+        closeButton.addEventListener('click', () => dialog.close());
+    };
+
+    closeOnBackdrop(bookDialog);
+    closeOnBackdrop(crystalDialog);
+
+    bookDialog.addEventListener('close', () => {
+        if (borrowTimeout !== null) {
+            window.clearTimeout(borrowTimeout);
+            borrowTimeout = null;
+        }
+        if (activePopupView) activePopupView.view.visible = false;
+        activePopupView = null;
+        bookPopupContent.hidden = false;
+        borrowLoading.hidden = true;
+        borrowStatus.textContent = '';
+        layoutBookViews();
+    });
+
+    catalog.items.forEach((item) => {
+        item.onOpen = () => openBook(item);
+        item.openButton.addEventListener('click', () => openBook(item));
+        item.card.addEventListener('click', (event) => {
+            if (event.target instanceof Element && event.target.closest('button')) return;
+            if (item.viewer.contains(event.target)) return;
+            openBook(item);
+        });
+    });
+    borrowButton.addEventListener('click', startBorrowSequence);
+    crystalDialogConfirm.addEventListener('click', () => crystalDialog.close());
+
+    const setErrorVisible = (element, visible) => {
+        element.hidden = !visible;
+    };
+
+    applicationForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const nameIsMissing = applicantName.value.trim() === '';
+        const emailValue = applicantEmail.value.trim();
+        const emailIsMissing = emailValue === '';
+        const emailIsInvalid = !emailIsMissing && !EMAIL_PATTERN.test(emailValue);
+        const aspirationsAreMissing = applicantAspirations.value.trim() === '';
+
+        setErrorVisible(applicantNameError, nameIsMissing);
+        setErrorVisible(applicantEmailRequiredError, emailIsMissing);
+        setErrorVisible(applicantEmailInvalidError, emailIsInvalid);
+        setErrorVisible(applicantAspirationsError, aspirationsAreMissing);
+
+        if (nameIsMissing) {
+            applicantName.focus();
+            return;
+        }
+        if (emailIsMissing || emailIsInvalid) {
+            applicantEmail.focus();
+            return;
+        }
+        if (aspirationsAreMissing) {
+            applicantAspirations.focus();
+            return;
+        }
+
+        applicationForm.reset();
+        showConfirmation('application');
+    });
 
     catalog.filterButtons.forEach((button) => {
         button.addEventListener('click', () => {
@@ -344,59 +878,66 @@ async function startPixi() {
         });
     });
 
+    window.addEventListener('pointerleave', resetTowerMotion);
+    window.addEventListener('blur', resetTowerMotion);
+    smoothedScrollProgress = scrollProgress;
+    layoutTower(smoothedScrollProgress);
     layoutBookViews();
+    app.renderer.on('resize', () => {
+        layoutTower(smoothedScrollProgress);
+        layoutBookViews();
+    });
+
+    let magicBottomTargetAlpha = 0;
+    let magicBottomFadeStartAlpha = 0;
+    let magicBottomFadeElapsedMs = MAGIC_BOTTOM_FADE_DURATION_MS;
 
     app.ticker.add((ticker) => {
-        const ease = 1 - Math.exp(-ticker.deltaMS / tiltEaseMilliseconds);
+        if (magicBottomSprite) {
+            const targetAlpha =
+                currentSectionId === SECTION_IDS.LIBRARY ? MAGIC_OVERLAY_ALPHA : 0;
+            if (targetAlpha !== magicBottomTargetAlpha) {
+                magicBottomTargetAlpha = targetAlpha;
+                magicBottomFadeStartAlpha = magicBottomSprite.alpha;
+                magicBottomFadeElapsedMs = 0;
+            }
+
+            if (magicBottomFadeElapsedMs < MAGIC_BOTTOM_FADE_DURATION_MS) {
+                magicBottomFadeElapsedMs = Math.min(
+                    magicBottomFadeElapsedMs + ticker.deltaMS,
+                    MAGIC_BOTTOM_FADE_DURATION_MS,
+                );
+                const progress =
+                    magicBottomFadeElapsedMs / MAGIC_BOTTOM_FADE_DURATION_MS;
+                const easedProgress = progress * progress * (3 - 2 * progress);
+                magicBottomSprite.alpha =
+                    magicBottomFadeStartAlpha +
+                    (magicBottomTargetAlpha - magicBottomFadeStartAlpha) * easedProgress;
+            }
+
+            if (magicSidesSprite) {
+                magicSidesSprite.alpha = MAGIC_OVERLAY_ALPHA - magicBottomSprite.alpha;
+            }
+        }
+
+        const scrollEase = 1 - Math.pow(1 - SCROLL_LERP_FACTOR, ticker.deltaTime);
+        smoothedScrollProgress +=
+            (scrollProgress - smoothedScrollProgress) * scrollEase;
+        layoutTower(smoothedScrollProgress);
+        updateScrollDebug();
+
+        const ease = 1 - Math.exp(-ticker.deltaMS / TOWER_TILT_EASE_MS);
         towerYaw += (targetTowerYaw - towerYaw) * ease;
         towerHorizontalOffset += (targetTowerHorizontalOffset - towerHorizontalOffset) * ease;
         towerVerticalOffset += (targetTowerVerticalOffset - towerVerticalOffset) * ease;
         towerPivot.rotation.set(0, towerYaw, 0);
         towerPivot.position.set(towerBaseX + towerHorizontalOffset, towerVerticalOffset, 0);
         catalog.items.forEach((item) => item.updateRotation(ticker));
+        if (activePopupView && bookDialog.open && borrowLoading.hidden) {
+            activePopupView.updateRotation(ticker);
+        }
         layoutBookViews();
     });
-
-    const bounds = tower.getLocalBounds();
-    if (!Number.isFinite(bounds.height) || bounds.height <= 0) {
-        throw new Error('The wizard tower model has invalid bounds.');
-    }
-
-    const targetHeight = 12;
-    const modelScale = targetHeight / bounds.height;
-    const center = bounds.getCenter();
-    tower.scale.set(modelScale);
-    tower.position.set(
-        -center.x * modelScale,
-        -bounds.min.y * modelScale,
-        -center.z * modelScale,
-    );
-
-    const targetY = targetHeight * 0.5;
-    const halfFov = (view.camera.fov * Math.PI) / 360;
-    const cameraDistance = targetHeight / (2 * Math.tan(halfFov) * 1.2);
-    const topCameraDistance = cameraDistance * 2;
-    const topTargetY = targetHeight * 0.1;
-
-    const layoutTower = () => {
-        const maximumScroll = document.documentElement.scrollHeight - window.innerHeight;
-        const scrollProgress =
-            maximumScroll > 0 ? Math.min(Math.max(window.scrollY / maximumScroll, 0), 1) : 0;
-        const currentCameraDistance =
-            topCameraDistance + (cameraDistance - topCameraDistance) * scrollProgress;
-        const currentTargetY = topTargetY + (targetY - topTargetY) * scrollProgress;
-        const visibleHeight = 2 * currentCameraDistance * Math.tan(halfFov);
-        const visibleWidth = visibleHeight * (app.screen.width / app.screen.height);
-
-        towerBaseX = -visibleWidth * 0.10;
-        towerPivot.position.set(towerBaseX + towerHorizontalOffset, towerVerticalOffset, 0);
-        view.camera.position.set(0, currentTargetY, currentCameraDistance);
-        view.camera.lookAt({ x: 0, y: currentTargetY, z: 0 });
-    };
-
-    layoutTower();
-    app.renderer.on('resize', layoutTower);
-    window.addEventListener('scroll', layoutTower, { passive: true });
 }
 
 startPixi().catch((error) => {

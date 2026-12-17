@@ -3,79 +3,341 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Explore the Grand Library, a collection of magical books.">
-    <title>The Grand Library</title>
+    <meta name="description" content="Abracadabra: Greg the Sorcerer's magic spells.">
+    <title>Abracadabra</title>
     <link rel="stylesheet" href="styles/styles.css">
+
+    <script type="text/javascript">
+// <![CDATA[
+var colour="#00baff";
+var sparkles=300;
+
+/****************************
+*  Tinkerbell Magic Sparkle *
+* (c) 2005 mf2fm web-design *
+*  http://www.mf2fm.com/rv  *
+* DON'T EDIT BELOW THIS BOX *
+****************************/
+var x=ox=400;
+var y=oy=300;
+var swide=800;
+var shigh=600;
+var sleft=sdown=0;
+var tiny=new Array();
+var star=new Array();
+var starv=new Array();
+var starx=new Array();
+var stary=new Array();
+var tinyx=new Array();
+var tinyy=new Array();
+var tinyv=new Array();
+
+window.onload=function() { if (document.getElementById) {
+  var i, rats, rlef, rdow;
+  for (var i=0; i<sparkles; i++) {
+    var rats=createDiv(3, 3);
+    rats.style.visibility="hidden";
+    document.body.appendChild(tiny[i]=rats);
+    starv[i]=0;
+    tinyv[i]=0;
+    var rats=createDiv(5, 5);
+    rats.style.backgroundColor="transparent";
+    rats.style.visibility="hidden";
+    var rlef=createDiv(1, 5);
+    var rdow=createDiv(5, 1);
+    rats.appendChild(rlef);
+    rats.appendChild(rdow);
+    rlef.style.top="2px";
+    rlef.style.left="0px";
+    rdow.style.top="0px";
+    rdow.style.left="2px";
+    document.body.appendChild(star[i]=rats);
+  }
+  set_width();
+  sparkle();
+}}
+
+function sparkle() {
+  var c;
+  if (x!=ox || y!=oy) {
+    ox=x;
+    oy=y;
+    for (c=0; c<sparkles; c++) if (!starv[c]) {
+      star[c].style.left=(starx[c]=x)+"px";
+      star[c].style.top=(stary[c]=y)+"px";
+      star[c].style.clip="rect(0px, 5px, 5px, 0px)";
+      star[c].style.visibility="visible";
+      starv[c]=50;
+      break;
+    }
+  }
+  for (c=0; c<sparkles; c++) {
+    if (starv[c]) update_star(c);
+    if (tinyv[c]) update_tiny(c);
+  }
+  setTimeout("sparkle()", 40);
+}
+
+function update_star(i) {
+  if (--starv[i]==25) star[i].style.clip="rect(1px, 4px, 4px, 1px)";
+  if (starv[i]) {
+    stary[i]+=1+Math.random()*3;
+    if (stary[i]<shigh+sdown) {
+      star[i].style.top=stary[i]+"px";
+      starx[i]+=(i%5-2)/5;
+      star[i].style.left=starx[i]+"px";
+    }
+    else {
+      star[i].style.visibility="hidden";
+      starv[i]=0;
+      return;
+    }
+  }
+  else {
+    tinyv[i]=50;
+    tiny[i].style.top=(tinyy[i]=stary[i])+"px";
+    tiny[i].style.left=(tinyx[i]=starx[i])+"px";
+    tiny[i].style.width="2px";
+    tiny[i].style.height="2px";
+    star[i].style.visibility="hidden";
+    tiny[i].style.visibility="visible"
+  }
+}
+
+function update_tiny(i) {
+  if (--tinyv[i]==25) {
+    tiny[i].style.width="1px";
+    tiny[i].style.height="1px";
+  }
+  if (tinyv[i]) {
+    tinyy[i]+=1+Math.random()*3;
+    if (tinyy[i]<shigh+sdown) {
+      tiny[i].style.top=tinyy[i]+"px";
+      tinyx[i]+=(i%5-2)/5;
+      tiny[i].style.left=tinyx[i]+"px";
+    }
+    else {
+      tiny[i].style.visibility="hidden";
+      tinyv[i]=0;
+      return;
+    }
+  }
+  else tiny[i].style.visibility="hidden";
+}
+
+document.onmousemove=mouse;
+function mouse(e) {
+  set_scroll();
+  y=(e)?e.pageY:event.y+sdown;
+  x=(e)?e.pageX:event.x+sleft;
+}
+
+function set_scroll() {
+  if (typeof(self.pageYOffset)=="number") {
+    sdown=self.pageYOffset;
+    sleft=self.pageXOffset;
+  }
+  else if (document.body.scrollTop || document.body.scrollLeft) {
+    sdown=document.body.scrollTop;
+    sleft=document.body.scrollLeft;
+  }
+  else if (document.documentElement && (document.documentElement.scrollTop || document.documentElement.scrollLeft)) {
+    sleft=document.documentElement.scrollLeft;
+	sdown=document.documentElement.scrollTop;
+  }
+  else {
+    sdown=0;
+    sleft=0;
+  }
+}
+
+window.onresize=set_width;
+function set_width() {
+  if (typeof(self.innerWidth)=="number") {
+    swide=self.innerWidth;
+    shigh=self.innerHeight;
+  }
+  else if (document.documentElement && document.documentElement.clientWidth) {
+    swide=document.documentElement.clientWidth;
+    shigh=document.documentElement.clientHeight;
+  }
+  else if (document.body.clientWidth) {
+    swide=document.body.clientWidth;
+    shigh=document.body.clientHeight;
+  }
+}
+
+function createDiv(height, width) {
+  var div=document.createElement("div");
+  div.style.position="absolute";
+  div.style.height=height+"px";
+  div.style.width=width+"px";
+  div.style.overflow="hidden";
+  div.style.zIndex="1000";
+  div.style.backgroundColor=colour;
+  return (div);
+}
+// ]]>
+</script>
+
+
+
 </head>
 <body>
     <div id="pixi-background" aria-hidden="true"></div>
+    <div id="scroll-debug" class="scroll-debug" aria-hidden="true"></div>
 
     <header class="site-header">
         <div class="site-header__inner page-width">
-            <a class="site-brand" href="#home">The Grand Library</a>
+            <a class="site-brand" href="#home">
+                <span>Abracadabra</span>
+                <span class="site-brand__tagline">Greg the Sorcerer's magic spells</span>
+            </a>
             <nav aria-label="Main navigation">
                 <ul class="site-nav__list">
                     <li><a href="#home">Home</a></li>
-                    <li><a href="#store">Store</a></li>
                     <li><a href="#apprenticeship">Apprenticeship</a></li>
+                    <li><a href="#library">Library</a></li>
                 </ul>
             </nav>
         </div>
     </header>
 
     <main>
-        <section class="hero page-width" id="home" aria-labelledby="hero-title">
-            <div class="hero__copy">
-                <h1 id="hero-title">Welcome to the Grand Library</h1>
-                <p>Discover a collection of rare tomes from the wizard's shelves.</p>
+        <section class="landing page-width" id="home" data-scroll-section aria-labelledby="landing-title">
+            <div class="landing__logo-space" aria-hidden="true"></div>
+            <div class="landing__about paper-panel">
+                <h1 id="landing-title">Who is Greg?</h1>
+                <p>Greggorian Manoloth Di Stir Faugun Gouloz is a brilliant wizard of the house of Oz, he has authored thousands of original spells in his lifetime. Now, Greg is retired from wizardly politics and simply tends to his incredible legacy through this site of the webs.</p>
+                <p>Greg lives in his isolated tower with his lovely son Grub, whom Greg has impeccably conjured from nothing but clay. In his spare time, Greg practices his swordsmanship and enjoys cooking various stews in his magic cauldron, as well as baking cakes and muffins in his splendid fairywood oven, obtained when Greg adventured in the feywilds.</p>
+                <p>For many decades Greg has had problems with the World-wide Wizard Council and their elitist rules!! Did you know a spell needs 10 steps of triage to be considered safe for spellbooks? Did you know a 50 year study program is necessary to acquire an Adept Mage license? It is a needlessly lengthy process, and to that Greg says <strong>ENOUGH!!</strong></p>
+                <p>SO, in this virtual spellbook, Abracadabra, Greg will share all of his knowledge, for free!!!! Greg will show the council that sorcery is for EVERYONE!!!!!!</p>
             </div>
         </section>
 
-        <section class="application-banner page-width" id="apprenticeship" aria-labelledby="application-title">
-            <div>
-                <h2 id="application-title">Apprenticeship Applications</h2>
-                <p>Learn about opportunities to study at the Grand Library.</p>
+        <section class="apprenticeship page-width" id="apprenticeship" data-scroll-section aria-labelledby="apprenticeship-title">
+            <div class="apprenticeship__tower-space" aria-hidden="true"></div>
+            <header class="apprenticeship__intro paper-panel">
+                <div class="apprenticeship__intro-content page-width">
+                    <h2 id="apprenticeship-title">Greg is taking APPRENTICE APPLICATIONS!!!!!</h2>
+                    <p>Apply now to have the chance of becoming the one to carry on Greg's legacy.</p>
+                    <p>Greg accepts all, greg does not discriminate. As long as your have a sorcerous mind, Greg will consider you!!!!!</p>
+                </div>
+            </header>
+
+            <div class="apprenticeship__content">
+                <form class="application-form paper-panel" novalidate>
+                    <div class="form-field">
+                        <label for="applicant-name">Full name</label>
+                        <input id="applicant-name" name="fullName" autocomplete="name" required>
+                        <!-- [[TEXT: application-name-required-error | applicant name validation | supply error wording]] -->
+                        <p class="form-error" id="applicant-name-error" role="alert" hidden>⟦TEXT: application-name-required-error⟧</p>
+                    </div>
+                    <div class="form-field">
+                        <label for="applicant-email">E-mail</label>
+                        <input id="applicant-email" name="email" type="email" autocomplete="email" required>
+                        <!-- [[TEXT: application-email-required-error | applicant email validation | supply error wording]] -->
+                        <p class="form-error" id="applicant-email-required-error" role="alert" hidden>⟦TEXT: application-email-required-error⟧</p>
+                        <!-- [[TEXT: application-email-invalid-error | applicant email validation | supply error wording]] -->
+                        <p class="form-error" id="applicant-email-invalid-error" role="alert" hidden>⟦TEXT: application-email-invalid-error⟧</p>
+                    </div>
+                    <div class="form-field">
+                        <label for="applicant-aspirations">What are your sorcerous aspirations?</label>
+                        <textarea id="applicant-aspirations" name="aspirations" rows="5" required></textarea>
+                        <!-- [[TEXT: application-aspirations-required-error | applicant aspirations validation | supply error wording]] -->
+                        <p class="form-error" id="applicant-aspirations-error" role="alert" hidden>⟦TEXT: application-aspirations-required-error⟧</p>
+                    </div>
+                    <section class="terms-panel" aria-labelledby="terms-title">
+                        <h3 id="terms-title">Terms and conditions</h3>
+                        <!-- [[TEXT: terms-and-conditions | terms panel | supply terms text]] -->
+                        <div class="terms-panel__content">⟦TEXT: terms-and-conditions⟧</div>
+                    </section>
+                    <!-- [[TEXT: application-submit | application form | supply submit button label]] -->
+                    <button class="action-button" type="submit">⟦TEXT: application-submit⟧</button>
+                </form>
+
+                <aside class="greg-message paper-panel" aria-labelledby="greg-message-title">
+                    <h2 id="greg-message-title">A message from Greg</h2>
+                    <p>Please alow for 7-35 business days for a response.</p>
+                    <p>If accepted for further interviewing you will receive a blue letter brought by my crow familiar to your own home at exactly 5PM along with a welcome basket of baked goods.</p>
+                    <p>If denied you'll be delivered a red letter by my owl familiar at EXACTLY 3AM along with a mystery potion and a discount coupon as a thanks for applying.</p>
+                    <p>If you keep submitting this to receive more mystery potions and coupons, I will send my HAWK FAMILIAR to poke you on the eyeballs. This is a serious form for serious use only!!!! Yes, Andrew this is about you. You know who you are. stop doing that.</p>
+                    <p>Much love, Greg.</p>
+                </aside>
             </div>
         </section>
 
-        <section class="library page-width" id="store" aria-labelledby="store-title">
-            <header class="library__intro">
-                <h2 id="store-title">The Grand Library</h2>
-                <p>Great tomes of mine authorship available to purchase.</p>
+        <section class="library page-width" id="library" data-scroll-section aria-labelledby="library-title">
+            <div class="library__tower-space" aria-hidden="true"></div>
+            <header class="library__intro paper-panel">
+                <div class="library__intro-content page-width">
+                    <h2 id="library-title">Library</h2>
+                    <p>Gregorious</p>
+                    <!-- [[TEXT: library-intro | library introduction | supply introductory copy]] -->
+                    <p>⟦TEXT: library-intro⟧</p>
+                </div>
             </header>
 
             <div class="store-layout">
-                <aside class="category-sidebar" aria-labelledby="categories-title">
+                <aside class="category-sidebar paper-panel" aria-labelledby="categories-title">
                     <h3 id="categories-title">Categories</h3>
-                    <ul class="category-list">
-                        <li>All books</li>
-                        <li>Spellcraft</li>
-                        <li>Potions</li>
-                        <li>History</li>
-                    </ul>
+                    <ul class="category-list"></ul>
                 </aside>
-
-                <div class="product-grid">
-                </div>
+                <div class="product-grid"></div>
             </div>
         </section>
     </main>
 
     <footer class="site-footer">
-        <div class="site-footer__inner page-width">
-            <div>
-                <h2>The Grand Library</h2>
-                <p>A home for magical knowledge.</p>
-            </div>
-            <nav aria-label="Footer navigation">
-                <ul class="footer-nav__list">
-                    <li><a href="#home">Home</a></li>
-                    <li><a href="#store">Store</a></li>
-                    <li><a href="#apprenticeship">Apprenticeship</a></li>
-                </ul>
-            </nav>
-        </div>
+        <!-- [[TEXT: footer-phrase | footer | supply final one-line phrase]] -->
+        <p>⟦TEXT: footer-phrase⟧</p>
     </footer>
+
+    <dialog class="modal-dialog book-dialog" id="book-dialog" aria-labelledby="book-popup-title">
+        <div class="modal-dialog__surface paper-panel">
+            <!-- [[TEXT: book-popup-close | book popup close button | supply button label]] -->
+            <button class="modal-close" type="button" data-close-dialog>⟦TEXT: book-popup-close⟧</button>
+            <section class="book-popup__content" id="book-popup-content">
+                <h2 class="book-popup__title paper-panel" id="book-popup-title"></h2>
+                <div class="book-popup__layout">
+                    <div class="book-popup__viewer" id="book-popup-viewer" data-model-view></div>
+                    <div class="book-popup__details paper-panel">
+                        <p class="book-popup__category" id="book-popup-category"></p>
+                        <p id="book-popup-description"></p>
+                        <h3>Details</h3>
+                        <p id="book-popup-details"></p>
+                        <!-- [[TEXT: book-price-label | book popup price field | supply label]] -->
+                        <p><span>⟦TEXT: book-price-label⟧</span> <span id="book-popup-price"></span></p>
+                        <!-- [[TEXT: book-borrow-button | book popup | supply borrow button label]] -->
+                        <button class="action-button" id="borrow-button" type="button">⟦TEXT: book-borrow-button⟧</button>
+                    </div>
+                </div>
+            </section>
+            <section class="borrow-loading paper-panel" id="borrow-loading" aria-labelledby="borrow-loading-title" hidden>
+                <!-- [[ASSET: crystal-ball | image/sprite or 3D | crystal ball visual | image or 3D model]] -->
+                <!-- [[TEXT: crystal-ball-image-alt | crystal ball placeholder | supply accessible description]] -->
+                <div class="asset-placeholder asset-placeholder--crystal" role="img" aria-label="⟦TEXT: crystal-ball-image-alt⟧">
+                    <span>⟦ASSET: crystal-ball⟧</span>
+                </div>
+                <!-- [[TEXT: crystal-ball-loading-title | book borrow loading state | supply title]] -->
+                <h2 id="borrow-loading-title">⟦TEXT: crystal-ball-loading-title⟧</h2>
+                <p id="borrow-status" role="status" aria-live="polite"></p>
+            </section>
+        </div>
+    </dialog>
+
+    <dialog class="modal-dialog crystal-dialog" id="crystal-dialog" aria-labelledby="crystal-dialog-title">
+        <div class="modal-dialog__surface paper-panel">
+            <!-- [[TEXT: crystal-dialog-close | confirmation dialog close button | supply button label]] -->
+            <button class="modal-close" type="button" data-close-dialog>⟦TEXT: crystal-dialog-close⟧</button>
+            <div class="asset-placeholder asset-placeholder--crystal" role="img" aria-label="⟦TEXT: crystal-ball-image-alt⟧">
+                <span>⟦ASSET: crystal-ball⟧</span>
+            </div>
+            <h2 id="crystal-dialog-title"></h2>
+            <p id="crystal-dialog-message"></p>
+            <button class="action-button" id="crystal-dialog-confirm" type="button"></button>
+        </div>
+    </dialog>
 
     <script type="module" src="/src/main.js"></script>
 </body>

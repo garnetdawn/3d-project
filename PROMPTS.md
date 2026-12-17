@@ -161,6 +161,10 @@
 
 > One issue, the categories filter through the books on the canvas, but it doesnt filter through the description cards.
 
+### Content direction and full page update
+
+> Replace generic copy with placeholders and the provided text in the Copilot instructions Appendix. Update the page content to fit the new instructions. Keep the existing working pattern and pixelation size of 4; existing mobile behavior can remain, but future work can ignore mobile. Follow the palette in the instructions.
+
 ## Work summary
 
 - Discussed using a fixed, viewport-sized Pixi canvas behind scrolling HTML rather than making the canvas document-height.
@@ -200,3 +204,8 @@
 - Spread the books' initial yaw phases around the rotation cycle with slight per-load random variation.
 - Gave each book view a soft lavender-neutral key light, a dimmer purple fill from the opposite side, and reduced the blue-purple environment intensity. The tower lighting is unchanged.
 - Fixed category filtering so hidden product cards (including their descriptions) are removed from the CSS grid; the card's `display: grid` rule had overridden the browser's default `[hidden]` behavior.
+- Updated the page to use the provided Abracadabra/Greg copy, added the updates list, apprenticeship application form, scrollable terms placeholder, Greg message, library placeholders, and one-line footer placeholder.
+- Added tracked text and asset placeholders in `PLACEHOLDERS.md`, with the supplied assets represented by magenta blocks and font/paper texture fallbacks noted in CSS.
+- Added the no-send application validation flow, shared crystal-ball confirmation dialog, timed borrow status sequence, and an on-demand larger Pixi book view that reuses the card-view creation and interaction code.
+- Centralized the documented palette and existing motion/filter tunables in `src/constants.js`, while preserving the pixelation amount of 4 and existing responsive styles.
+- Pointed the tower loader at the existing `wizards_tower-compressed.glb` file in `3d/`.
