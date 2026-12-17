@@ -1,0 +1,1 @@
+import{An as e}from"./index-IVM6Rq7M.js";function t(){let{userAgent:t}=e.get().getNavigator();return/^((?!chrome|android).)*safari/i.test(t)}export{t};

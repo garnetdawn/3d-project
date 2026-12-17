@@ -11,6 +11,13 @@ import { Container3D, DirectionalLight, Model3D, View3D } from '@pixi/3d';
 import { currentSectionId, on, scrollProgress, setScrollState } from './bridge.js';
 import magicBottomVideoUrl from '../.assets/magic-bottom.webm';
 import magicSidesVideoUrl from '../.assets/magic-sides.webm';
+import book1ModelUrl from '../3d/book_1.glb?url';
+import book2ModelUrl from '../3d/book_2.glb?url';
+import book3ModelUrl from '../3d/book_3.glb?url';
+import book4ModelUrl from '../3d/book_4.glb?url';
+import book5ModelUrl from '../3d/book_5.glb?url';
+import book6ModelUrl from '../3d/book_6.glb?url';
+import towerModelUrl from '../3d/wizards_tower-compressed.glb?url';
 import books from './books.json';
 import borrowMessages from './content/borrowMessages.js';
 import {
@@ -48,6 +55,15 @@ import {
     TOWER_TILT_EASE_MS,
 } from './constants.js';
 
+const BOOK_MODEL_URLS = Object.freeze({
+    '/3d/book_1.glb': book1ModelUrl,
+    '/3d/book_2.glb': book2ModelUrl,
+    '/3d/book_3.glb': book3ModelUrl,
+    '/3d/book_4.glb': book4ModelUrl,
+    '/3d/book_5.glb': book5ModelUrl,
+    '/3d/book_6.glb': book6ModelUrl,
+});
+
 // [[TEXT: book-<id>-title | books.json | supply title for each book]]
 // [[TEXT: book-<id>-blurb | books.json | supply card and popup blurb for each book]]
 // [[TEXT: book-<id>-details | books.json | supply popup details for each book]]
@@ -65,6 +81,14 @@ function requireElement(selector, Constructor) {
         throw new Error(`Required page element "${selector}" was not found.`);
     }
     return element;
+}
+
+function getBookModelUrl(modelSrc) {
+    const url = BOOK_MODEL_URLS[modelSrc];
+    if (!url) {
+        throw new Error(`No bundled book model matches "${modelSrc}".`);
+    }
+    return url;
 }
 
 function renderCatalog(bookData) {
@@ -460,7 +484,7 @@ async function startPixi() {
     sunlight.lookAt({ x: 0, y: 5, z: 0 });
     towerView.root.addChild(sunlight);
 
-    const towerSource = await Assets.load('/3d/wizards_tower-compressed.glb');
+    const towerSource = await Assets.load(towerModelUrl);
     if (!towerSource) {
         throw new Error('The wizard tower asset loaded without a model source.');
     }
@@ -537,7 +561,7 @@ async function startPixi() {
     };
 
     const bookSources = await Promise.all(
-        catalog.items.map(({ book }) => Assets.load(book.modelSrc)),
+        catalog.items.map(({ book }) => Assets.load(getBookModelUrl(book.modelSrc))),
     );
     const phaseStep = (Math.PI * 2) / catalog.items.length;
     catalog.items.forEach((item, index) => {

@@ -1,1 +1,0 @@
-import{An as e}from"./index-BW1_indO.js";function t(){let{userAgent:t}=e.get().getNavigator();return/^((?!chrome|android).)*safari/i.test(t)}export{t};

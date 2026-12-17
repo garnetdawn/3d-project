@@ -1,0 +1,1 @@
+import{Jn as e,Zn as t}from"./index-IVM6Rq7M.js";function n(e,t){t||=0;for(let n=t;n<e.length&&e[n];n++)e[n]=null}var r=class n extends e{static create(e){let{dynamic:r,textureOptions:i,...a}=e;return new n({...i,source:new t(a),dynamic:r??!1})}resize(e,t,n){return this.source.resize(e,t,n),this}};export{n,r as t};
