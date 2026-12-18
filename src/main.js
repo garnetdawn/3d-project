@@ -38,6 +38,7 @@ import {
     EMAIL_PATTERN,
     MAGIC_BOTTOM_FADE_DURATION_MS,
     MAGIC_OVERLAY_ALPHA,
+    POPUP_MAGIC_BOTTOM_ALPHA,
     PAGE_GRADIENT_STOPS,
     PIXELATION_SIZE,
     SCROLL_LERP_FACTOR,
@@ -48,6 +49,7 @@ import {
     TOWER_MAX_HORIZONTAL_OFFSET,
     TOWER_MAX_VERTICAL_OFFSET,
     TOWER_MAX_YAW,
+    TOWER_LANDING_Y_OFFSET,
     TOWER_CAMERA_FIT_MARGIN,
     TOWER_TOP_CAMERA_DISTANCE_FACTOR,
     TOWER_TOP_TARGET_FACTOR,
@@ -63,17 +65,6 @@ const BOOK_MODEL_URLS = Object.freeze({
     '/3d/book_5.glb': book5ModelUrl,
     '/3d/book_6.glb': book6ModelUrl,
 });
-
-// [[TEXT: book-<id>-title | books.json | supply title for each book]]
-// [[TEXT: book-<id>-blurb | books.json | supply card and popup blurb for each book]]
-// [[TEXT: book-<id>-details | books.json | supply popup details for each book]]
-// [[TEXT: book-<id>-price | books.json | supply price for each book]]
-// [[TEXT: category-<name> | books.json | supply final category labels]]
-
-
-
-
-
 
 function requireElement(selector, Constructor) {
     const element = document.querySelector(selector);
@@ -105,8 +96,7 @@ function renderCatalog(bookData) {
         viewer.className = 'product-card__viewer';
         viewer.dataset.modelView = '';
         viewer.setAttribute('role', 'img');
-        // [[TEXT: book-view-accessible-label | generated book viewer | supply accessible description]]
-        viewer.setAttribute('aria-label', '⟦TEXT: book-view-accessible-label⟧');
+        viewer.setAttribute('aria-label', `Interactive 3D model of ${book.title}`);
 
         const details = document.createElement('div');
         details.className = 'product-card__details paper-panel';
@@ -118,19 +108,13 @@ function renderCatalog(bookData) {
         summary.textContent = book.description;
         description.append(title, summary);
 
-        const price = document.createElement('p');
-        price.className = 'product-card__price';
-        // [[TEXT: book-price-label | generated book card and popup | supply price label]]
-        price.textContent = `⟦TEXT: book-price-label⟧ ${book.price}`;
-
         const openButton = document.createElement('button');
         openButton.className = 'product-card__open';
         openButton.type = 'button';
-        // [[TEXT: book-open-button | generated product card | supply open button label]]
-        openButton.textContent = '⟦TEXT: book-open-button⟧';
-        openButton.setAttribute('aria-label', `⟦TEXT: book-open-button⟧: ${book.title}`);
+        openButton.textContent = 'View details';
+        openButton.setAttribute('aria-label', `View details: ${book.title}`);
 
-        details.append(description, price, openButton);
+        details.append(description, openButton);
         card.append(viewer, details);
 
         return {
@@ -312,17 +296,6 @@ async function startPixi() {
     }
 
     let smoothedScrollProgress = 0;
-    const scrollDebug = document.querySelector('#scroll-debug');
-    const updateScrollDebug = () => {
-        if (!(scrollDebug instanceof HTMLElement)) return;
-
-        scrollDebug.textContent = [
-            `Raw: ${scrollProgress.toFixed(3)}`,
-            `Smoothed: ${smoothedScrollProgress.toFixed(3)}`,
-            `Section: ${currentSectionId}`,
-        ].join('\n');
-    };
-    on('scroll:change', updateScrollDebug);
 
     const navLinks = Array.from(document.querySelectorAll('.site-nav__list a[href^="#"]'));
     const updateCurrentNavLink = (sectionId) => {
@@ -425,8 +398,40 @@ async function startPixi() {
     popupVisualLayer.filters = [popupPixelation];
     popupVisualLayer.filterArea = popupApp.screen;
     popupApp.stage.addChild(popupVisualLayer);
+    let popupMagicBottomSprite = null;
+    try {
+        const popupMagicBottomTexture = await Assets.load({
+            src: magicBottomVideoUrl,
+            data: {
+                autoPlay: true,
+                loop: true,
+                muted: true,
+                preload: true,
+            },
+        });
+        if (!popupMagicBottomTexture) {
+            throw new Error('The popup magic-bottom video asset did not load.');
+        }
+        popupMagicBottomSprite = new Sprite(popupMagicBottomTexture);
+        popupMagicBottomSprite.blendMode = 'screen';
+        popupMagicBottomSprite.alpha = POPUP_MAGIC_BOTTOM_ALPHA;
+        popupVisualLayer.addChildAt(popupMagicBottomSprite, 0);
+        popupMagicBottomSprite.position.set(0, 0);
+        popupMagicBottomSprite.width = popupApp.screen.width;
+        popupMagicBottomSprite.height = popupApp.screen.height;
+    } catch (error) {
+        console.error(
+            'The popup magic-bottom video could not be loaded or decoded; continuing without this background.',
+            error,
+        );
+    }
     popupApp.renderer.on('resize', () => {
         popupVisualLayer.filterArea = popupApp.screen;
+        if (popupMagicBottomSprite) {
+            popupMagicBottomSprite.position.set(0, 0);
+            popupMagicBottomSprite.width = popupApp.screen.width;
+            popupMagicBottomSprite.height = popupApp.screen.height;
+        }
     });
 
     const visualLayer = new Container();
@@ -555,7 +560,13 @@ async function startPixi() {
         const visibleWidth = visibleHeight * (app.screen.width / app.screen.height);
 
         towerBaseX = visibleWidth * TOWER_BASE_X_FACTOR;
-        towerPivot.position.set(towerBaseX + towerHorizontalOffset, towerVerticalOffset, 0);
+        const landingOffset =
+            currentSectionId === SECTION_IDS.LANDING ? TOWER_LANDING_Y_OFFSET : 0;
+        towerPivot.position.set(
+            towerBaseX + towerHorizontalOffset,
+            landingOffset + towerVerticalOffset,
+            0,
+        );
         towerView.camera.position.set(0, currentTargetY, currentCameraDistance);
         towerView.camera.lookAt({ x: 0, y: currentTargetY, z: 0 });
     };
@@ -632,7 +643,6 @@ async function startPixi() {
     const bookPopupCategory = requireElement('#book-popup-category', HTMLElement);
     const bookPopupDescription = requireElement('#book-popup-description', HTMLElement);
     const bookPopupDetails = requireElement('#book-popup-details', HTMLElement);
-    const bookPopupPrice = requireElement('#book-popup-price', HTMLElement);
     const borrowLoading = requireElement('#borrow-loading', HTMLElement);
     const borrowStatus = requireElement('#borrow-status', HTMLElement);
     const borrowButton = requireElement('#borrow-button', HTMLButtonElement);
@@ -651,6 +661,20 @@ async function startPixi() {
     const popupViews = new Map();
     let activePopupView = null;
     let borrowTimeout = null;
+
+    const raiseCursorSparkles = () => {
+        const cursorSparkles = document.querySelector('#cursor-sparkles');
+        if (
+            !(cursorSparkles instanceof HTMLElement) ||
+            typeof cursorSparkles.showPopover !== 'function'
+        ) {
+            return;
+        }
+        if (cursorSparkles.matches(':popover-open')) {
+            cursorSparkles.hidePopover();
+        }
+        cursorSparkles.showPopover();
+    };
 
     const layoutViewToSlot = (viewer, view, fitCamera, shouldBeVisible) => {
         const rect = viewer.getBoundingClientRect();
@@ -743,20 +767,14 @@ async function startPixi() {
     const showConfirmation = (variant) => {
         const copy = {
             application: {
-                // [[TEXT: application-confirmation-title | crystal ball popup | supply title]]
-                title: '⟦TEXT: application-confirmation-title⟧',
-                // [[TEXT: application-confirmation-message | crystal ball popup | supply application confirmation]]
-                message: '⟦TEXT: application-confirmation-message⟧',
-                // [[TEXT: application-confirmation-button | crystal ball popup | supply button label]]
-                buttonLabel: '⟦TEXT: application-confirmation-button⟧',
+                title: 'Application sent',
+                message: "Your application is on its way to Greg's crystal ball.",
+                buttonLabel: 'Close',
             },
             borrow: {
-                // [[TEXT: borrow-confirmation-title | crystal ball popup | supply title]]
-                title: '⟦TEXT: borrow-confirmation-title⟧',
-                // [[TEXT: borrow-confirmation-message | crystal ball popup | supply borrow confirmation]]
-                message: '⟦TEXT: borrow-confirmation-message⟧',
-                // [[TEXT: borrow-confirmation-button | crystal ball popup | supply button label]]
-                buttonLabel: '⟦TEXT: borrow-confirmation-button⟧',
+                title: 'Borrow confirmed',
+                message: 'The book is prepared for delivery.',
+                buttonLabel: 'Close',
             },
         }[variant];
 
@@ -764,6 +782,7 @@ async function startPixi() {
         crystalDialogMessage.textContent = copy.message;
         crystalDialogConfirm.textContent = copy.buttonLabel;
         crystalDialog.showModal();
+        raiseCursorSparkles();
     };
 
     const openBook = (item) => {
@@ -772,11 +791,11 @@ async function startPixi() {
         bookPopupCategory.textContent = item.book.category;
         bookPopupDescription.textContent = item.book.description;
         bookPopupDetails.textContent = item.book.details;
-        bookPopupPrice.textContent = item.book.price;
-        bookPopupViewer.setAttribute('aria-label', '⟦TEXT: book-view-accessible-label⟧');
+        bookPopupViewer.setAttribute('aria-label', `Interactive 3D model of ${item.book.title}`);
         bookPopupContent.hidden = false;
         borrowLoading.hidden = true;
         bookDialog.showModal();
+        raiseCursorSparkles();
         layoutBookViews();
     };
 
@@ -948,14 +967,19 @@ async function startPixi() {
         smoothedScrollProgress +=
             (scrollProgress - smoothedScrollProgress) * scrollEase;
         layoutTower(smoothedScrollProgress);
-        updateScrollDebug();
 
         const ease = 1 - Math.exp(-ticker.deltaMS / TOWER_TILT_EASE_MS);
         towerYaw += (targetTowerYaw - towerYaw) * ease;
         towerHorizontalOffset += (targetTowerHorizontalOffset - towerHorizontalOffset) * ease;
         towerVerticalOffset += (targetTowerVerticalOffset - towerVerticalOffset) * ease;
         towerPivot.rotation.set(0, towerYaw, 0);
-        towerPivot.position.set(towerBaseX + towerHorizontalOffset, towerVerticalOffset, 0);
+        const landingOffset =
+            currentSectionId === SECTION_IDS.LANDING ? TOWER_LANDING_Y_OFFSET : 0;
+        towerPivot.position.set(
+            towerBaseX + towerHorizontalOffset,
+            landingOffset + towerVerticalOffset,
+            0,
+        );
         catalog.items.forEach((item) => item.updateRotation(ticker));
         if (activePopupView && bookDialog.open && borrowLoading.hidden) {
             activePopupView.updateRotation(ticker);

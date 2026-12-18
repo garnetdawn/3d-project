@@ -1,56 +1,50 @@
 [
     {
         "id": "book-1",
-        "title": "⟦TEXT: book-1-title⟧",
+        "title": "Book One",
         "modelSrc": "/3d/book_1.glb",
-        "price": "⟦TEXT: book-1-price⟧",
-        "description": "⟦TEXT: book-1-blurb⟧",
-        "details": "⟦TEXT: book-1-details⟧",
-        "category": "⟦TEXT: category-spellcraft⟧"
+        "description": "A spellcraft volume.",
+        "details": "An illustrated collection of spellcraft notes.",
+        "category": "Spellcraft"
     },
     {
         "id": "book-2",
-        "title": "⟦TEXT: book-2-title⟧",
+        "title": "Book Two",
         "modelSrc": "/3d/book_2.glb",
-        "price": "⟦TEXT: book-2-price⟧",
-        "description": "⟦TEXT: book-2-blurb⟧",
-        "details": "⟦TEXT: book-2-details⟧",
-        "category": "⟦TEXT: category-potions⟧"
+        "description": "A potion-making volume.",
+        "details": "Notes for brewing useful magical mixtures.",
+        "category": "Potions"
     },
     {
         "id": "book-3",
-        "title": "⟦TEXT: book-3-title⟧",
+        "title": "Book Three",
         "modelSrc": "/3d/book_3.glb",
-        "price": "⟦TEXT: book-3-price⟧",
-        "description": "⟦TEXT: book-3-blurb⟧",
-        "details": "⟦TEXT: book-3-details⟧",
-        "category": "⟦TEXT: category-history⟧"
+        "description": "A history volume.",
+        "details": "A concise account of notable magical history.",
+        "category": "History"
     },
     {
         "id": "book-4",
-        "title": "⟦TEXT: book-4-title⟧",
+        "title": "Book Four",
         "modelSrc": "/3d/book_4.glb",
-        "price": "⟦TEXT: book-4-price⟧",
-        "description": "⟦TEXT: book-4-blurb⟧",
-        "details": "⟦TEXT: book-4-details⟧",
-        "category": "⟦TEXT: category-spellcraft⟧"
+        "description": "A spellcraft volume.",
+        "details": "Advanced notes on spell construction.",
+        "category": "Spellcraft"
     },
     {
         "id": "book-5",
-        "title": "⟦TEXT: book-5-title⟧",
+        "title": "Book Five",
         "modelSrc": "/3d/book_5.glb",
-        "price": "⟦TEXT: book-5-price⟧",
-        "description": "⟦TEXT: book-5-blurb⟧",
-        "details": "⟦TEXT: book-5-details⟧",
-        "category": "⟦TEXT: category-potions⟧"
+        "description": "A potion-making volume.",
+        "details": "A reference for ingredients and remedies.",
+        "category": "Potions"
     },
     {
         "id": "book-6",
-        "title": "⟦TEXT: book-6-title⟧",
+        "title": "Book Six",
         "modelSrc": "/3d/book_6.glb",
-        "price": "⟦TEXT: book-6-price⟧",
-        "description": "⟦TEXT: book-6-blurb⟧",
-        "details": "⟦TEXT: book-6-details⟧",
-        "category": "⟦TEXT: category-history⟧"
+        "description": "A history volume.",
+        "details": "A record of Greg's wizardly lineage.",
+        "category": "History"
     }
 ]

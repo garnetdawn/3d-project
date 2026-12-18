@@ -31,16 +31,18 @@ These are the current CSS custom properties in `:root`. Reuse them rather than i
 | `--color-placeholder-magenta` | `#ff00ff` | Unfilled asset blocks |
 | `--color-paper-black` | `#000` | Black panel and control surfaces |
 | `--color-field-background` | `#202020` | Text input and textarea backgrounds |
+| `--color-overlay` | `#c800ff66` | 40%-opacity bright-purple modal backdrop |
+| `--color-popup-viewer-background` | `#c800ff66` | 40%-opacity bright-purple 3D book viewer background |
 
-`--panel-background` maps to near-black, `--panel-text` and `--page-text` map to white, and `--color-overlay` maps to the translucent box-fill color. `--box-background` also maps to box fill; paper panels use solid black for their interiors.
+`--panel-background` maps to near-black, `--panel-text` and `--page-text` map to white, and `--color-overlay` maps to the bright-purple modal backdrop. `--box-background` also maps to box fill; paper panels use solid black for their interiors.
 
 The Pixi canvas uses the same gradient stops: deep indigo at 0% and 25%, indigo-purple at 66%, and neon purple at 100%. The page itself remains transparent so the canvas shows through.
 
 ## Typography
 
-- `--font-body` is currently the temporary `monospace` fallback.
+- `--font-body` is `"broadsheet"` through the existing Typekit stylesheet, with `monospace` as fallback.
 - `--font-heading` currently uses `--font-body`.
-- The owner-supplied font is tracked as `font-main` in [PLACEHOLDERS.md](./PLACEHOLDERS.md).
+- `--font-size-body` is `1.25rem` (20px), with `1.5` body line height.
 - Keep text crisp; do not apply image pixelation or `image-rendering` to text.
 
 ## Black-paper panel
@@ -52,7 +54,8 @@ The reusable `.paper-panel` component currently provides:
 - The supplied [paper-top.png](./.assets/paper-top.png) and [paper-bottom.png](./.assets/paper-bottom.png) as the torn top and bottom shapes, with no neon border.
 - `--paper-edge-height` controls both the displayed edge height and where the black interior begins and ends.
 
-The book popup uses a transparent outer panel so the 3D viewer can show through; its text details remain on paper panels.
+The book popup uses one outer paper panel for the complete product surface. The title, details, and borrow-loading content sit inside that shared surface rather than using nested paper panels.
+The existing `magic-bottom.webm` asset renders behind the popup's 3D book in the viewer area. Its popup opacity is controlled by `POPUP_MAGIC_BOTTOM_ALPHA` (35%).
 
 ## Page and navigation
 
@@ -63,7 +66,9 @@ The book popup uses a transparent outer panel so the 3D viewer can show through;
 - Navigation uses `1.5rem` gaps and smooth native anchor scrolling.
 - The current navigation link is bright blue and underlined in neon cyan.
 - Landing content uses a `1fr 2fr` grid, a `1rem` gap, and `3rem` vertical padding. A transparent `34rem` spacer reserves the right column for a future logo, and the biography panel spans both columns beneath it.
+- The landing logo slot displays `logo.gif`, centered in the right column with a maximum width and height of `28rem`.
 - Landing uses `3rem` vertical padding. Apprenticeship starts with a transparent tower space totaling `60vh`, including the section gap; Library starts with a `40vh` transparent spacer.
+- The tower has a landing-only vertical offset controlled by `TOWER_LANDING_Y_OFFSET`; lower values move it lower in the landing section.
 - The apprenticeship and Library intro panels break out to the full viewport width, while their text uses page-width inner wrappers with matching panel padding to align with the content below. The application form and Greg message remain in their existing two-column layout.
 - Apprenticeship content uses `minmax(0, 3fr)` and `minmax(14rem, 2fr)` columns with a `2rem` gap.
 - The footer is centered with `1rem` padding.
@@ -83,13 +88,15 @@ The book popup uses a transparent outer panel so the 3D viewer can show through;
 - The store uses `minmax(1rem, 1fr)` and `4fr` columns with a `1rem` gap and `2rem` top margin. The category sidebar is `9rem` wide.
 - The product grid has three columns with `2rem` gaps; book viewers are square. Product details use a `1rem` gap.
 - The book popup is at most `58rem` wide and scrolls when taller than the viewport.
-- The popup details layout uses `minmax(16rem, 1.15fr)` and `minmax(14rem, 1fr)` columns with a `1.5rem` gap. Its 3D viewer has a `22rem` minimum height and fills its area using a transparent Pixi canvas; the details remain crisp DOM content.
-- Modal surfaces use a `1rem` grid gap. The book dialog's outer surface is transparent; the crystal-ball dialog uses the standard paper-panel treatment.
-- The modal backdrop uses the translucent box-fill color.
+- The popup details layout uses `minmax(16rem, 1.15fr)` and `minmax(14rem, 1fr)` columns with a `1.5rem` gap. Its 3D viewer has a `22rem` minimum height and a mid-opacity bright-purple background behind the transparent Pixi canvas; the details remain crisp DOM content.
+- Modal surfaces use a `1rem` grid gap. The book and crystal-ball dialogs use the standard single outer paper-panel treatment.
+- The modal backdrop uses 40%-opacity bright purple.
+- The crystal-ball borrow and confirmation dialogs use the supplied looping `crystal-ball.webm`, sized to a maximum width and height of `16rem`.
+- The shared crystal-ball confirmation dialog centers its title and message text.
 
 ## Debug and responsive rules
 
-- The temporary scroll debug readout is fixed `0.5rem` from the top-left, uses a solid black fill with no border, has `0.5rem` padding and `0.75rem` text, and ignores pointer events.
+- Horizontal overflow is hidden on `html` and `body`.
 - Existing breakpoints are `52rem` and `38rem`. At `52rem`, the store stacks and the product grid becomes two columns; at `38rem`, the header stacks and the product grid becomes one column.
 
 ## Editing workflow

@@ -6,6 +6,7 @@
     <meta name="description" content="Abracadabra: Greg the Sorcerer's magic spells.">
     <title>Abracadabra</title>
     <link rel="stylesheet" href="styles/styles.css">
+    <link rel="stylesheet" href="https://use.typekit.net/mwt0wra.css">
 
     <script type="text/javascript">
 // <![CDATA[
@@ -33,11 +34,15 @@ var tinyy=new Array();
 var tinyv=new Array();
 
 window.onload=function() { if (document.getElementById) {
+  var cursorSparkles=document.getElementById("cursor-sparkles");
+  if (cursorSparkles && typeof cursorSparkles.showPopover==="function") {
+    cursorSparkles.showPopover();
+  }
   var i, rats, rlef, rdow;
   for (var i=0; i<sparkles; i++) {
     var rats=createDiv(3, 3);
     rats.style.visibility="hidden";
-    document.body.appendChild(tiny[i]=rats);
+    (cursorSparkles || document.body).appendChild(tiny[i]=rats);
     starv[i]=0;
     tinyv[i]=0;
     var rats=createDiv(5, 5);
@@ -51,7 +56,7 @@ window.onload=function() { if (document.getElementById) {
     rlef.style.left="0px";
     rdow.style.top="0px";
     rdow.style.left="2px";
-    document.body.appendChild(star[i]=rats);
+    (cursorSparkles || document.body).appendChild(star[i]=rats);
   }
   set_width();
   sparkle();
@@ -184,8 +189,8 @@ function createDiv(height, width) {
 
 </head>
 <body>
+    <div id="cursor-sparkles" popover="manual" aria-hidden="true"></div>
     <div id="pixi-background" aria-hidden="true"></div>
-    <div id="scroll-debug" class="scroll-debug" aria-hidden="true"></div>
 
     <header class="site-header">
         <div class="site-header__inner page-width">
@@ -205,7 +210,9 @@ function createDiv(height, width) {
 
     <main>
         <section class="landing page-width" id="home" data-scroll-section aria-labelledby="landing-title">
-            <div class="landing__logo-space" aria-hidden="true"></div>
+            <div class="landing__logo-space">
+                <img class="landing__logo" src="./.assets/logo.gif" alt="Abracadabra">
+            </div>
             <div class="landing__about paper-panel">
                 <h1 id="landing-title">Who is Greg?</h1>
                 <p>Greggorian Manoloth Di Stir Faugun Gouloz is a brilliant wizard of the house of Oz, he has authored thousands of original spells in his lifetime. Now, Greg is retired from wizardly politics and simply tends to his incredible legacy through this site of the webs.</p>
@@ -230,30 +237,24 @@ function createDiv(height, width) {
                     <div class="form-field">
                         <label for="applicant-name">Full name</label>
                         <input id="applicant-name" name="fullName" autocomplete="name" required>
-                        <!-- [[TEXT: application-name-required-error | applicant name validation | supply error wording]] -->
-                        <p class="form-error" id="applicant-name-error" role="alert" hidden>⟦TEXT: application-name-required-error⟧</p>
+                        <p class="form-error" id="applicant-name-error" role="alert" hidden>Enter your name.</p>
                     </div>
                     <div class="form-field">
                         <label for="applicant-email">E-mail</label>
                         <input id="applicant-email" name="email" type="email" autocomplete="email" required>
-                        <!-- [[TEXT: application-email-required-error | applicant email validation | supply error wording]] -->
-                        <p class="form-error" id="applicant-email-required-error" role="alert" hidden>⟦TEXT: application-email-required-error⟧</p>
-                        <!-- [[TEXT: application-email-invalid-error | applicant email validation | supply error wording]] -->
-                        <p class="form-error" id="applicant-email-invalid-error" role="alert" hidden>⟦TEXT: application-email-invalid-error⟧</p>
+                        <p class="form-error" id="applicant-email-required-error" role="alert" hidden>Enter your email.</p>
+                        <p class="form-error" id="applicant-email-invalid-error" role="alert" hidden>Enter a valid email.</p>
                     </div>
                     <div class="form-field">
                         <label for="applicant-aspirations">What are your sorcerous aspirations?</label>
                         <textarea id="applicant-aspirations" name="aspirations" rows="5" required></textarea>
-                        <!-- [[TEXT: application-aspirations-required-error | applicant aspirations validation | supply error wording]] -->
-                        <p class="form-error" id="applicant-aspirations-error" role="alert" hidden>⟦TEXT: application-aspirations-required-error⟧</p>
+                        <p class="form-error" id="applicant-aspirations-error" role="alert" hidden>Describe your aspirations.</p>
                     </div>
                     <section class="terms-panel" aria-labelledby="terms-title">
                         <h3 id="terms-title">Terms and conditions</h3>
-                        <!-- [[TEXT: terms-and-conditions | terms panel | supply terms text]] -->
-                        <div class="terms-panel__content">⟦TEXT: terms-and-conditions⟧</div>
+                        <div class="terms-panel__content">By applying, you agree to forfeit thine soul to the sorcerous arts (non-refundable!!!!!!)</div>
                     </section>
-                    <!-- [[TEXT: application-submit | application form | supply submit button label]] -->
-                    <button class="action-button" type="submit">⟦TEXT: application-submit⟧</button>
+                    <button class="action-button" type="submit">Send application</button>
                 </form>
 
                 <aside class="greg-message paper-panel" aria-labelledby="greg-message-title">
@@ -271,11 +272,11 @@ function createDiv(height, width) {
             <div class="library__tower-space" aria-hidden="true"></div>
             <header class="library__intro paper-panel">
                 <div class="library__intro-content page-width">
-                    <h2 id="library-title">Library</h2>
-                    <p>Gregorious</p>
-                    <!-- [[TEXT: library-intro | library introduction | supply introductory copy]] -->
-                    <p>⟦TEXT: library-intro⟧</p>
-                </div>
+                    <h2 id="library-title">The Sorcerous Library</h2>
+                    <p>Greg's unfathomable knowledge now in tome form!!!!</p>
+                  <p>Borrowed tomes will appear at your doorstep at midnight of the next waxing moon. You may have the tome for upwards of one moon-cycle. Tomes are to be returned by handing them off to one of my courier ravens. You will know which they are by the MAGENTA pendant on their left leg.</p>
+                  <p>DO NOT HAND THE TOME TO COURIER RAVENS WITH AN INDIGO PENDANT ON THEIR LEFT LEG! It is a devious trick by one of my rivals for sure.</p>
+                  <p>DAMAGED TOMES will result in a FEE. I cannot CONJURE BOOKS OUT OF THIN AIR. A local printing shop prints my tomes in fine paper. This costs MONEY. Greg accepts credit card payments.</p></div>
             </header>
 
             <div class="store-layout">
@@ -289,38 +290,28 @@ function createDiv(height, width) {
     </main>
 
     <footer class="site-footer">
-        <!-- [[TEXT: footer-phrase | footer | supply final one-line phrase]] -->
-        <p>⟦TEXT: footer-phrase⟧</p>
+        <p>Made with Pixi.js 3d API. Models not my own. Student project 2026. AI-assisted coding</p>
     </footer>
 
     <dialog class="modal-dialog book-dialog" id="book-dialog" aria-labelledby="book-popup-title">
         <div class="modal-dialog__surface paper-panel">
-            <!-- [[TEXT: book-popup-close | book popup close button | supply button label]] -->
-            <button class="modal-close" type="button" data-close-dialog>⟦TEXT: book-popup-close⟧</button>
+            <button class="modal-close" type="button" data-close-dialog>Close</button>
             <section class="book-popup__content" id="book-popup-content">
-                <h2 class="book-popup__title paper-panel" id="book-popup-title"></h2>
+                <h2 class="book-popup__title" id="book-popup-title"></h2>
                 <div class="book-popup__layout">
                     <div class="book-popup__viewer" id="book-popup-viewer" data-model-view></div>
-                    <div class="book-popup__details paper-panel">
+                    <div class="book-popup__details">
                         <p class="book-popup__category" id="book-popup-category"></p>
                         <p id="book-popup-description"></p>
                         <h3>Details</h3>
                         <p id="book-popup-details"></p>
-                        <!-- [[TEXT: book-price-label | book popup price field | supply label]] -->
-                        <p><span>⟦TEXT: book-price-label⟧</span> <span id="book-popup-price"></span></p>
-                        <!-- [[TEXT: book-borrow-button | book popup | supply borrow button label]] -->
-                        <button class="action-button" id="borrow-button" type="button">⟦TEXT: book-borrow-button⟧</button>
+                        <button class="action-button" id="borrow-button" type="button">Borrow</button>
                     </div>
                 </div>
             </section>
-            <section class="borrow-loading paper-panel" id="borrow-loading" aria-labelledby="borrow-loading-title" hidden>
-                <!-- [[ASSET: crystal-ball | image/sprite or 3D | crystal ball visual | image or 3D model]] -->
-                <!-- [[TEXT: crystal-ball-image-alt | crystal ball placeholder | supply accessible description]] -->
-                <div class="asset-placeholder asset-placeholder--crystal" role="img" aria-label="⟦TEXT: crystal-ball-image-alt⟧">
-                    <span>⟦ASSET: crystal-ball⟧</span>
-                </div>
-                <!-- [[TEXT: crystal-ball-loading-title | book borrow loading state | supply title]] -->
-                <h2 id="borrow-loading-title">⟦TEXT: crystal-ball-loading-title⟧</h2>
+            <section class="borrow-loading" id="borrow-loading" aria-labelledby="borrow-loading-title" hidden>
+                <video class="crystal-ball" src="./.assets/crystal-ball.webm" autoplay loop muted playsinline aria-label="Crystal ball"></video>
+                <h2 id="borrow-loading-title">Borrowing</h2>
                 <p id="borrow-status" role="status" aria-live="polite"></p>
             </section>
         </div>
@@ -328,11 +319,8 @@ function createDiv(height, width) {
 
     <dialog class="modal-dialog crystal-dialog" id="crystal-dialog" aria-labelledby="crystal-dialog-title">
         <div class="modal-dialog__surface paper-panel">
-            <!-- [[TEXT: crystal-dialog-close | confirmation dialog close button | supply button label]] -->
-            <button class="modal-close" type="button" data-close-dialog>⟦TEXT: crystal-dialog-close⟧</button>
-            <div class="asset-placeholder asset-placeholder--crystal" role="img" aria-label="⟦TEXT: crystal-ball-image-alt⟧">
-                <span>⟦ASSET: crystal-ball⟧</span>
-            </div>
+            <button class="modal-close" type="button" data-close-dialog>Close</button>
+            <video class="crystal-ball" src="./.assets/crystal-ball.webm" autoplay loop muted playsinline aria-label="Crystal ball"></video>
             <h2 id="crystal-dialog-title"></h2>
             <p id="crystal-dialog-message"></p>
             <button class="action-button" id="crystal-dialog-confirm" type="button"></button>
